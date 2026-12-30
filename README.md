@@ -9,7 +9,7 @@ Rhapsode turns a Markdown file into a narrated film. It reads the text aloud and
 **On your computer:** you need [Node](https://nodejs.org) 22 or newer, `ffmpeg`, and Chrome, Chromium or Edge. Every change is tested on Linux, macOS and Windows.
 
 ```
-npm install -g https://github.com/draconitic-labs/rhapsode/releases/latest/download/rhapsode.tgz
+npm install -g --allow-remote=root https://github.com/draconitic-labs/rhapsode/releases/latest/download/rhapsode.tgz
 rhapsode notes.md
 ```
 
