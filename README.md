@@ -13,7 +13,7 @@ npm install -g --allow-remote=root https://github.com/draconitic-labs/rhapsode/r
 rhapsode notes.md
 ```
 
-The first run also fetches the voice, 92 MB. The film appears in `~/Videos/Rhapsode/`, in a folder with its title:
+Use that address: the package named `rhapsode` on npm is an unrelated program. The first run also fetches the voice, 92 MB. The film appears in `~/Videos/Rhapsode/`, in a folder with its title:
 
 | File | What it is |
 |---|---|
