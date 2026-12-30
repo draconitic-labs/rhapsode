@@ -22,15 +22,9 @@ import { findBrowser } from '../config.js';
  * @property {number} count  How many frames it stands for.
  */
 
-/**
- * @param {{ playerUrl: string, framesDir: string, stage: { width: number, height: number, fps: number }, duration: number,
- *           scale?: number, pages?: number,
- *           onProgress?: (done: number, total: number) => void, signal?: AbortSignal }} opts
- * @returns {Promise<{ shots: Shot[], total: number }>}
- */
-export async function captureFrames(opts) {
-  const { stage } = opts;
-  const browser = await chromium.launch({
+/** The browser the frames are photographed in. */
+export const launch = () =>
+  chromium.launch({
     executablePath: findBrowser(),
     headless: true,
     args: [
@@ -43,6 +37,37 @@ export async function captureFrames(opts) {
       '--disable-background-timer-throttling',
     ],
   });
+
+/**
+ * The film's plan and styles with everything they use inside them (player/pack.js).
+ * @param {string} playerUrl
+ * @param {{ width: number, height: number }} stage
+ * @returns {Promise<{ plan: import('../types').Plan, styles: string }>}
+ */
+export async function packFilm(playerUrl, stage) {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: stage.width, height: stage.height } });
+    await page.goto(playerUrl, { waitUntil: 'load' });
+    return await page.evaluate(async () => {
+      const player = /** @type {any} */ (window).rhapsode;
+      await player.ready;
+      return player.pack();
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
+/**
+ * @param {{ playerUrl: string, framesDir: string, stage: { width: number, height: number, fps: number }, duration: number,
+ *           scale?: number, pages?: number,
+ *           onProgress?: (done: number, total: number) => void, signal?: AbortSignal }} opts
+ * @returns {Promise<{ shots: Shot[], total: number }>}
+ */
+export async function captureFrames(opts) {
+  const { stage } = opts;
+  const browser = await launch();
   try {
     // The stage is laid out at its own size and photographed larger or smaller: Chrome draws the
     // page again at the asked scale, so a 4K picture is sharp, not an enlargement.

@@ -13,11 +13,12 @@
  * stage's own. A theme has no script, and what it styles are the custom properties written here
  * (--o, --lit, --rise, --a, --grow, --draw), so every theme keeps the rule above.
  *
- * Exposed as `window.rhapsode`: { ready, duration, fps, seek(t), signatureAt(t), nextChange(frame, last) }.
+ * Exposed as `window.rhapsode`: { ready, duration, fps, seek(t), signatureAt(t), nextChange(frame, last), pack() }.
  */
 
 import { engraving } from './engraving.js';
 import { compose, fitTitle, preparePlot, traceAnimation } from './composition.js';
+import { pack } from './pack.js';
 
 /** @typedef {import('../src/types').Plan} Plan */
 
@@ -845,6 +846,9 @@ const TURNED = { TD: 'LR', TB: 'LR', BT: 'LR', LR: 'TD', RL: 'TD' };
 const SUPERSCRIPT = /([A-Za-z0-9)\]])\^(?:\(([^()]{1,24})\)|\{([^{}]{1,24})\}|(-?[A-Za-z0-9]{1,4}))/g;
 const SUBSCRIPT = /(^|[^A-Za-z0-9_])([A-Za-z])_(?:\{([^{}]{1,12})\}|([A-Za-z0-9]{1,3}))(?![A-Za-z0-9_])/g;
 
+/** Each diagram as it was drawn, for a page that is to do without the library. @type {Map<string, string>} */
+const drawings = new Map();
+
 /**
  * Draws mermaid blocks as diagrams, before anything is measured. A block the library cannot
  * read stays on the stage as its source text.
@@ -914,6 +918,7 @@ async function drawDiagrams() {
     figure.innerHTML = best.svg;
     houseStyle(figure);
     block.replaceWith(figure);
+    drawings.set(block.dataset.u ?? '', figure.outerHTML);
   }
 }
 
@@ -964,14 +969,19 @@ function loadTheme() {
 
 async function start() {
   const params = new URLSearchParams(location.search || location.hash.slice(1));
-  const url = params.get('plan');
-  if (!url) throw new Error('No plan given. Open the player as ?plan=<url of plan.json>.');
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load the plan (${res.status}).`);
-  plan = await res.json();
+  // A film saved as one page has its plan, its styles and its fonts in it.
+  const inside = document.getElementById('plan')?.textContent;
+  if (inside) plan = JSON.parse(inside);
+  else {
+    const url = params.get('plan');
+    if (!url) throw new Error('No plan given. Open the player as ?plan=<url of plan.json>.');
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Could not load the plan (${res.status}).`);
+    plan = await res.json();
+  }
   if (plan.look) look = { ...look, ...plan.look };
   if (params.has('canvas')) sheet = easel(Number(params.get('canvas')) || 1);
-  await loadTheme();
+  if (!inside) await loadTheme();
 
   build();
   await new Promise((r) => requestAnimationFrame(() => r(undefined)));
@@ -1023,4 +1033,4 @@ ready.catch((err) => {
   stage.innerHTML = `<pre style="margin:120px;font:28px monospace;color:var(--ink);white-space:pre-wrap">${String(err.message).replace(/</g, '&lt;')}</pre>`;
 });
 
-/** @type {any} */ (window).rhapsode = { ready, seek, signatureAt, nextChange, sheet: () => sheet };
+/** @type {any} */ (window).rhapsode = { ready, seek, signatureAt, nextChange, sheet: () => sheet, pack: () => pack(plan, drawings) };

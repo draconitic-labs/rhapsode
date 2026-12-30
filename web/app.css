@@ -21,7 +21,7 @@
 }
 html, body { overflow-x: clip; }
 body { margin: 0; background: #171a1c; }
-.rhapsode *, #saving *, .drop * { box-sizing: border-box; }
+.rhapsode *, #saving, #saving *, .drop * { box-sizing: border-box; }
 .rhapsode { max-width: 1760px; margin: 0 auto; padding: 16px 24px 48px; }
 .rhapsode h1, .rhapsode h2, #saving h2, .rhapsode p, #saving p { margin: 0; font-family: var(--sans); letter-spacing: normal; }
 .rhapsode [hidden], #saving [hidden] { display: none !important; }
@@ -155,4 +155,5 @@ body { margin: 0; background: #171a1c; }
   .row { grid-template-columns: 96px minmax(0, 1fr); }
   .poster-play svg { width: 64px; height: 64px; padding: 18px 16px 18px 20px; }
 }
+@media (max-width: 380px) { #saving { padding: 16px; } }
 @media (prefers-reduced-motion: reduce) { .rhapsode *, #saving * { transition: none !important; } }

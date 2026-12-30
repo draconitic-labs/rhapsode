@@ -22,6 +22,7 @@ const HELP = `rhapsode: turn a Markdown file into a narrated video on this machi
       --engine <id>              voice engine (default: the studio's choice, else the best that can run)
       --voice <id>               voice of that engine
       --speed <n>                speaking rate, 1 is normal
+      --page                     the film as one web page, and no video
       --audio                    the narration as a sound file, and no video
       --silent                   no narration: estimated timing, video only
       --theme <id>               the theme to draw this video in (default: the studio's choice)
@@ -39,6 +40,7 @@ const { values: flags, positionals } = parseArgs({
     engine: { type: 'string' },
     voice: { type: 'string' },
     speed: { type: 'string' },
+    page: { type: 'boolean' },
     audio: { type: 'boolean' },
     silent: { type: 'boolean' },
     theme: { type: 'string' },
@@ -71,11 +73,11 @@ function clock(seconds) {
 
 async function make(file) {
   const pipeline = await import('../src/pipeline.js');
-  const { render, renderAudio } = await import('../src/render/render.js');
+  const { render, renderAudio, renderPage } = await import('../src/render/render.js');
   const { startServer } = await import('../src/server/server.js');
   const { toCheck, wordCount } = await import('../src/speech/script.js');
 
-  if (flags.silent && flags.audio) throw new Error('Choose either --silent for video or --audio for narration.');
+  if ([flags.silent, flags.audio, flags.page].filter(Boolean).length > 1) throw new Error('Choose one of --silent, --audio and --page.');
   const speed = flags.speed === undefined ? undefined : Number(flags.speed);
   if (speed !== undefined && !(Number.isFinite(speed) && speed > 0)) throw new Error('--speed must be a positive number.');
   if (flags.theme !== undefined) {
@@ -109,6 +111,12 @@ async function make(file) {
   const server = await startServer();
   server.adopt(opened);
   try {
+    if (flags.page) {
+      const result = await renderPage(opened, { baseUrl: server.url, outputDir });
+      console.error(`${clock(result.duration)} of film in one page`);
+      console.log(result.page);
+      return;
+    }
     const result = await render(opened, { baseUrl: server.url, outputDir, onProgress: progress });
     if (process.stderr.isTTY) process.stderr.write('\r\x1b[K');
     console.error(`${clock(result.duration)} of video from ${result.pictures} pictures in ${result.totalSec} s`);

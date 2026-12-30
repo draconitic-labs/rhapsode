@@ -44,7 +44,7 @@ const DEFAULTS = {
   /** How the stage looks. Resolved into numbers for the player by src/direct/look.js. */
   look: LOOK,
   /** What is written, and how it is encoded. */
-  output: { height: 1080, encoder: 'auto', quality: 'standard', loudness: -16, captionTrack: true, audio: true, captions: true, chapters: true, transcript: true },
+  output: { height: 1080, encoder: 'auto', quality: 'standard', loudness: -16, captionTrack: true, page: true, audio: true, captions: true, chapters: true, transcript: true },
 };
 
 /** Settings that are groups of values, merged key by key with the defaults. */

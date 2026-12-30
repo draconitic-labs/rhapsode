@@ -7,6 +7,20 @@
   "bin": {
     "rhapsode": "bin/rhapsode.js"
   },
+  "files": [
+    "assets",
+    "bin",
+    "docs",
+    "engines",
+    "examples",
+    "licences",
+    "NOTICE.md",
+    "player",
+    "src",
+    "themes",
+    "ui",
+    "voices"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -21,10 +35,8 @@
     "highlight.js": "^11.11.1",
     "katex": "^0.16.22",
     "markdown-it": "^14.1.0",
-    "mediabunny": "^1.66.8",
     "mermaid": "^12.4.1",
     "onnxruntime-node": "^1.31.1",
-    "onnxruntime-web": "^1.31.1",
     "playwright-core": "^1.57.0",
     "speech-rule-engine": "^4.1.2"
   },
@@ -32,5 +44,10 @@
     "type": "git",
     "url": "git+https://github.com/draconitic-labs/rhapsode.git"
   },
-  "homepage": "https://draconitic.com/rhapsode"
+  "homepage": "https://draconitic.com/rhapsode",
+  "devDependencies": {
+    "@mediabunny/aac-encoder": "^1.66.8",
+    "mediabunny": "^1.66.8",
+    "onnxruntime-web": "^1.31.1"
+  }
 }

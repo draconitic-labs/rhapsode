@@ -5,11 +5,13 @@
  */
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { test } from 'node:test';
 
-const cache = process.env.RHAPSODE_CACHE ?? path.join(process.env.HOME ?? '', '.cache', 'rhapsode');
+const cache = process.env.RHAPSODE_CACHE ?? path.join(homedir(), '.cache', 'rhapsode');
+mkdirSync(cache, { recursive: true });
 const scratch = mkdtempSync(path.join(cache, 'test-engines-'));
 process.env.RHAPSODE_CONFIG = path.join(scratch, 'config');
 const { checkManifest, chooseEngine, engineStatus, getEngine, listEngines, listVoices, passedOver, pickVoice, synthesize } = await import('../src/voice/engines.js');

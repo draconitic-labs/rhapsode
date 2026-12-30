@@ -11,6 +11,8 @@ Rhapsode includes or fetches work by others, under these licences.
 | `web/films/primes` | Euclid, *Elements* IX.20, translated by Thomas L. Heath | Public domain |
 | `web/films/note-g` | Ada Lovelace, Note G to Menabrea's *Sketch of the Analytical Engine*, 1843, abridged | Public domain |
 
-The libraries installed by `npm install` keep their own licences: KaTeX, markdown-it, Mermaid, ONNX Runtime and esbuild (MIT), highlight.js (BSD-3-Clause), Speech Rule Engine and playwright-core (Apache-2.0), and Mediabunny (MPL-2.0).
+The libraries installed by `npm install` keep their own licences: KaTeX, markdown-it, Mermaid, ONNX Runtime and esbuild (MIT), highlight.js (BSD-3-Clause), Speech Rule Engine and playwright-core (Apache-2.0), and Mediabunny (MPL-2.0). In browsers that cannot write AAC sound, the web version also fetches [Mediabunny's AAC encoder](https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder) (MPL-2.0), which contains FFmpeg's (LGPL-2.1).
+
+A film saved as a web page contains the player (MIT), KaTeX's styles when it has mathematics (MIT), and the fonts it uses (SIL OFL 1.1).
 
 The Apache License 2.0 is at <https://www.apache.org/licenses/LICENSE-2.0>, and a copy is in `licences/Apache-2.0.txt`.

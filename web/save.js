@@ -1,6 +1,7 @@
 // @ts-check
-/** Keeping the film: a video, the sound, captions, chapters and the words. */
-import { AudioBufferSource, BufferTarget, Mp4OutputFormat, Output, QUALITY_HIGH, VideoSample, VideoSampleSource, WavOutputFormat, canEncodeAudio, canEncodeVideo } from 'mediabunny';
+/** Keeping the film: a video, a web page, the sound, captions and chapters. */
+import { AudioBufferSource, BufferTarget, Mp4OutputFormat, Output, QUALITY_HIGH, VideoSample, VideoSampleSource, canEncodeAudio, canEncodeVideo } from 'mediabunny';
+import { filmPage } from '../src/render/page.js';
 import { STAGE, chapterList, spokenTimeline, srt, transcript } from './film.js';
 import { fit, playerFor } from './stage.js';
 
@@ -8,6 +9,25 @@ const $ = (/** @type {string} */ id) => /** @type {any} */ (document.getElementB
 
 /** @type {{ stop: boolean } | null} */
 let job = null;
+
+/** Every browser plays AAC, but some cannot write it: they fetch an encoder. */
+async function withAac() {
+  if (await canEncodeAudio('aac', { numberOfChannels: 1, sampleRate: 48000, bitrate: 128000 })) return;
+  (await import('@mediabunny/aac-encoder')).registerAacEncoder();
+}
+
+/** The voice as an M4A file. @param {AudioBuffer} sound @param {string} title @param {any} bitrate */
+async function soundFile(sound, title, bitrate) {
+  await withAac();
+  const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
+  const source = new AudioBufferSource({ codec: 'aac', bitrate });
+  output.addAudioTrack(source);
+  output.setMetadataTags({ title });
+  await output.start();
+  await source.add(sound);
+  await output.finalize();
+  return new Blob([/** @type {ArrayBuffer} */ (output.target.buffer)], { type: 'audio/mp4' });
+}
 
 /** @param {{ film: any, narrator: any, voice: any, theme: any, home: string, takeRecording: () => Promise<void> }} ctx */
 export function openSave(ctx) {
@@ -33,6 +53,7 @@ export function openSave(ctx) {
   const drawable = 'requestPaint' in HTMLCanvasElement.prototype && 'VideoEncoder' in window;
   $('save-film').hidden = !drawable;
   $('save-no-film').hidden = drawable;
+  $('save-page').classList.toggle('primary', !drawable);
 
   /** Waits for every sentence to be spoken, then gives the timeline as it really runs. */
   async function spoken(/** @type {{ stop: boolean }} */ me) {
@@ -102,8 +123,8 @@ export function openSave(ctx) {
     const video = new VideoSampleSource(config);
     output.addVideoTrack(video, { frameRate: fps });
     const sound = await mix(timeline);
-    const codec = (await canEncodeAudio('aac', { numberOfChannels: 1, sampleRate: 48000, bitrate: 128000 })) ? 'aac' : 'opus';
-    const audio = new AudioBufferSource({ codec, bitrate: QUALITY_HIGH });
+    await withAac();
+    const audio = new AudioBufferSource({ codec: 'aac', bitrate: QUALITY_HIGH });
     output.addAudioTrack(audio);
     output.setMetadataTags({ title: film.doc.source.title });
     await output.start();
@@ -147,18 +168,30 @@ export function openSave(ctx) {
 
   $('save-sound').onclick = run(async (me) => {
     const timeline = await spoken(me);
-    const sound = await mix(timeline);
-    const aac = await canEncodeAudio('aac', { numberOfChannels: 1, sampleRate: 48000, bitrate: 128000 });
-    const output = new Output({ format: aac ? new Mp4OutputFormat({ fastStart: 'in-memory' }) : new WavOutputFormat(), target: new BufferTarget() });
-    const source = new AudioBufferSource(aac ? { codec: 'aac', bitrate: QUALITY_HIGH } : { codec: 'pcm-s16' });
-    output.addAudioTrack(source);
-    output.setMetadataTags({ title: film.doc.source.title });
-    await output.start();
-    await source.add(sound);
-    await output.finalize();
-    const file = `${name}.${aac ? 'm4a' : 'wav'}`;
-    keep(new Blob([/** @type {ArrayBuffer} */ (output.target.buffer)], { type: aac ? 'audio/mp4' : 'audio/wav' }), file);
-    return `Saved ${file}`;
+    keep(await soundFile(await mix(timeline), film.doc.source.title, QUALITY_HIGH), `${name}.m4a`);
+    return `Saved ${name}.m4a`;
+  });
+
+  $('save-page').onclick = run(async (me) => {
+    const timeline = await spoken(me);
+    const picture = $('save-picture');
+    picture.hidden = false;
+    fit(picture);
+    const { player, el } = await playerFor(film.plan(timeline, { look: {}, theme: ctx.theme }), ctx.home, picture);
+    el.className = '';
+    say('Putting the page together.');
+    const get = (/** @type {string} */ file) => fetch(ctx.home + file).then((r) => r.text());
+    const page = filmPage({
+      pack: await player.pack(),
+      script: film.script,
+      timeline,
+      sound: await dataUrl(await soundFile(await mix(timeline), film.doc.source.title, 64_000)),
+      player: await get('player/page.js'),
+      look: await get('player/page.css'),
+    });
+    const file = new Blob([page], { type: 'text/html' });
+    keep(file, `${name}.html`);
+    return `Saved ${name}.html, ${(file.size / 1e6).toFixed(1)} MB`;
   });
   const text = (/** @type {string} */ what, /** @type {(t: any) => string} */ make) =>
     run(async (me) => {
@@ -172,6 +205,15 @@ export function openSave(ctx) {
   $('save-close').onclick = () => box.close();
   box.oncancel = (e) => job && e.preventDefault();
 }
+
+/** @param {Blob} blob @returns {Promise<string>} */
+const dataUrl = (blob) =>
+  new Promise((yes, no) => {
+    const reader = new FileReader();
+    reader.onload = () => yes(/** @type {string} */ (reader.result));
+    reader.onerror = () => no(reader.error);
+    reader.readAsDataURL(blob);
+  });
 
 /** Hands a file to the browser's downloads. */
 function keep(/** @type {Blob} */ blob, /** @type {string} */ name) {

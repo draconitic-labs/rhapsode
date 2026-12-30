@@ -5,10 +5,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright-core';
-import { CACHE_DIR, ensureDir, findBrowser } from '../src/config.js';
+import { CACHE_DIR, ensureDir } from '../src/config.js';
 import * as pipeline from '../src/pipeline.js';
+import { launch } from '../src/render/capture.js';
 import { startServer } from '../src/server/server.js';
+import { same } from './apart.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const picture = path.join(here, 'fixtures', 'figure-regimes.svg');
@@ -47,7 +48,7 @@ before(async () => {
   doc = await pipeline.open(file);
   server = await startServer();
   /** @type {any} */ (server).adopt(doc);
-  browser = await chromium.launch({ executablePath: findBrowser(), headless: true, args: ['--force-device-scale-factor=1', '--hide-scrollbars'] });
+  browser = await launch();
   page = await open();
 });
 after(async () => {
@@ -147,8 +148,7 @@ test('every theme draws a moment the same whether it was walked to or jumped to'
       for (const back of [0.5, 0.3, 0.1, 0]) await seek(walked, t - back);
       await seek(jumped, 0);
       await seek(jumped, t);
-      const [a, b] = [await walked.screenshot(), await jumped.screenshot()];
-      assert.ok(a.equals(b), `${theme}: the frame at ${t.toFixed(1)} s differs`);
+      await same(jumped, await walked.screenshot(), await jumped.screenshot(), `${theme} at ${t.toFixed(1)} s`);
     }
     await walked.close();
     await jumped.close();
@@ -162,24 +162,6 @@ test('text that has been scrolled to is drawn as it is when jumped to', async ()
   const prose = await pipeline.open(file);
   /** @type {any} */ (server).adopt(prose);
   const [walked, jumped] = [await open(prose), await open(prose)];
-  /** The largest difference of any channel of any pixel. */
-  const apart = (a, b) =>
-    jumped.evaluate(
-      async (shots) => {
-        const [x, y] = await Promise.all(
-          shots.map(async (data) => {
-            const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-            const g = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
-            g.drawImage(bitmap, 0, 0);
-            return g.getImageData(0, 0, bitmap.width, bitmap.height).data;
-          }),
-        );
-        let most = 0;
-        for (let i = 0; i < x.length; i++) most = Math.max(most, Math.abs(x[i] - y[i]));
-        return most;
-      },
-      [a.toString('base64'), b.toString('base64')],
-    );
   const starts = prose.timeline.cues.map((c) => c.start);
   for (const start of starts.slice(12, 22)) {
     for (let f = 0; f < 24; f += 3) {
@@ -190,8 +172,7 @@ test('text that has been scrolled to is drawn as it is when jumped to', async ()
     await seek(walked, t);
     await seek(jumped, 0);
     await seek(jumped, t);
-    const most = await apart(await walked.screenshot(), await jumped.screenshot());
-    assert.ok(most <= 12, `at ${t.toFixed(1)} s a pixel differs by ${most}`);
+    await same(jumped, await walked.screenshot(), await jumped.screenshot(), `prose at ${t.toFixed(1)} s`, 12);
   }
   await walked.close();
   await jumped.close();

@@ -2,11 +2,13 @@
 /** The videos folder as the studio lists it: each finished file leads back to the file it was made from. */
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
 // Settings and a work folder for this run only, so the records written here never reach the user's.
-const cache = process.env.RHAPSODE_CACHE ?? path.join(process.env.HOME ?? '', '.cache', 'rhapsode');
+const cache = process.env.RHAPSODE_CACHE ?? path.join(homedir(), '.cache', 'rhapsode');
+mkdirSync(cache, { recursive: true });
 const scratch = mkdtempSync(path.join(cache, 'test-library-'));
 process.env.RHAPSODE_CONFIG = path.join(scratch, 'config');
 process.env.RHAPSODE_CACHE = path.join(scratch, 'work');

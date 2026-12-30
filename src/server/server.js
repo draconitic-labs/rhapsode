@@ -42,6 +42,7 @@ import { spawn } from 'node:child_process';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CACHE_DIR, CONFIG_DIR, ROOT, ensureDir, expand, isForbidden, loadConfig } from '../config.js';
 import { OWN_THEMES, themeFile } from '../direct/themes.js';
 import * as pipeline from '../pipeline.js';
@@ -63,14 +64,17 @@ const TYPES = {
   '.ttf': 'font/ttf', '.woff': 'font/woff', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.ico': 'image/x-icon',
 };
 
+/** A library's folder of built files, wherever npm has put it. */
+const library = (/** @type {string} */ name) => path.dirname(fileURLToPath(import.meta.resolve(name)));
+
 /** URL prefixes served from disk. */
 const STATIC = [
   ['/ui/', path.join(ROOT, 'ui')],
   ['/player/', path.join(ROOT, 'player')],
   ['/fonts/', path.join(ROOT, 'assets', 'fonts')],
   ['/assets/', path.join(ROOT, 'assets')],
-  ['/vendor/katex/', path.join(ROOT, 'node_modules', 'katex', 'dist')],
-  ['/vendor/mermaid/', path.join(ROOT, 'node_modules', 'mermaid', 'dist')],
+  ['/vendor/katex/', library('katex')],
+  ['/vendor/mermaid/', library('mermaid')],
 ];
 
 class HttpError extends Error {
@@ -388,7 +392,7 @@ export async function startServer(opts = {}) {
         if (!(finishedFile || engineFolder) || !existsSync(target)) throw new HttpError(400, 'Only finished files and engine folders can be shown.');
         if (!(body.open && finishedFile) && !statSync(target).isDirectory()) target = path.dirname(target);
       }
-      spawn('xdg-open', [target], { detached: true, stdio: 'ignore' }).unref();
+      spawn({ darwin: 'open', win32: 'explorer' }[process.platform] ?? 'xdg-open', [target], { detached: true, stdio: 'ignore' }).unref();
       return sendJson(res, { ok: true });
     }
 

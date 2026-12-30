@@ -3,23 +3,26 @@
  * Stage 5, render: the plan becomes files.
  *
  *   <Title>.mp4           the video, with narration, chapters and captions inside
+ *   <Title>.html          the film as one web page that plays anywhere
  *   <Title>.m4a           the narration alone, with chapters, for listening
  *   <Title>.srt           captions
  *   <Title>-chapters.txt  "0:00 Title" lines for a video description
  *   <Title>.txt           the narration as text
  *
  * The user's `output` settings decide the picture size, the encoder and which of the smaller
- * files are written. `renderAudio` writes the narration and the text files without a video.
+ * files are written. `renderAudio` writes the narration and the text files without a video, and
+ * `renderPage` the web page alone.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { mkdtemp, rename, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { ensureDir, isForbidden, loadConfig } from '../config.js';
+import { ROOT, ensureDir, isForbidden, loadConfig } from '../config.js';
 import { ffmpeg, probe } from '../ffmpeg.js';
-import { captureFrames } from './capture.js';
+import { captureFrames, packFilm } from './capture.js';
 import { chapterList, ffmetadata, srt, transcript } from './captions.js';
 import { ENCODERS, pickEncoder } from './encoders.js';
+import { filmPage } from './page.js';
 
 /** @typedef {import('../pipeline.js').Opened} Opened */
 /** @typedef {{ baseUrl: string, outputDir?: string, silent?: boolean, onProgress?: (stage: string, done: number, total: number) => void, signal?: AbortSignal }} RenderOptions */
@@ -89,7 +92,7 @@ function target(opened, outputDir, silent = false) {
     ensureDir(outDir);
     const out = (ext) => path.join(outDir, name + ext);
     const marker = path.join(outDir, '.rhapsode-source');
-    if (!existsSync(marker) && !legacy.includes(outDir) && ['.mp4', '.m4a', '.txt', '.srt', '-chapters.txt'].some((ext) => existsSync(out(ext)))) continue;
+    if (!existsSync(marker) && !legacy.includes(outDir) && ['.mp4', '.html', '.m4a', '.txt', '.srt', '-chapters.txt'].some((ext) => existsSync(out(ext)))) continue;
     try {
       writeFileSync(marker, key, { flag: 'wx' });
     } catch (err) {
@@ -117,6 +120,39 @@ async function writeBeside(opened, out, want) {
   return { captions, chapters, transcript: text };
 }
 
+const playerUrl = (/** @type {Opened} */ opened, /** @type {string} */ baseUrl) => `${baseUrl}/player/?plan=${encodeURIComponent(`/api/doc/${opened.key}/plan`)}`;
+
+/** The film as one web page: its plan, fonts, pictures and voice, and the player that draws it. */
+async function writePage(/** @type {Opened} */ opened, /** @type {string} */ baseUrl, /** @type {string} */ file, /** @type {AbortSignal | undefined} */ signal) {
+  const { plan, script, timeline, workDir } = opened;
+  const voice = path.join(workDir, `page-${randomUUID()}.m4a`);
+  try {
+    const { build } = await import('esbuild');
+    const [pack, player, look] = await Promise.all([
+      packFilm(playerUrl(opened, baseUrl), plan.stage),
+      build({ entryPoints: [path.join(ROOT, 'player', 'page.js')], bundle: true, minify: true, format: 'iife', target: ['chrome111', 'firefox113', 'safari16.4'], write: false, legalComments: 'none' }),
+      readFile(path.join(ROOT, 'player', 'page.css'), 'utf8'),
+      ffmpeg(['-i', /** @type {string} */ (timeline.audio), '-ac', '1', '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', voice], { signal }),
+    ]);
+    const sound = `data:audio/mp4;base64,${await readFile(voice, 'base64')}`;
+    await writeFile(file, filmPage({ pack, script, timeline, sound, player: player.outputFiles[0].text, look }));
+  } finally {
+    await rm(voice, { force: true });
+  }
+}
+
+/**
+ * The web page alone, in seconds once the document is narrated.
+ * @param {Opened} opened
+ * @param {{ baseUrl: string, outputDir?: string, signal?: AbortSignal }} opts
+ */
+export async function renderPage(opened, opts) {
+  if (opened.timeline.mode !== 'voiced' || !opened.timeline.audio) throw new Error('This document has no narration yet, so there is no film to put in a page.');
+  const { out } = target(opened, opts.outputDir);
+  await writePage(opened, opts.baseUrl, out('.html'), opts.signal);
+  return { page: out('.html'), duration: opened.plan.duration };
+}
+
 /**
  * @param {Opened} opened
  * @param {RenderOptions} opts
@@ -139,13 +175,11 @@ async function renderVideo(opened, opts, framesDir) {
   const encoderId = await pickEncoder(output.encoder);
   const encoder = ENCODERS[encoderId];
 
-  const playerUrl = `${opts.baseUrl}/player/?plan=${encodeURIComponent(`/api/doc/${opened.key}/plan`)}`;
-
   // Fine renders type and vectors above the delivery resolution, capped at native UHD.
   const captureHeight = output.quality === 'fine' ? Math.min(2160, output.height * 1.5) : output.height;
   const started = Date.now();
   const { shots, total } = await captureFrames({
-    playerUrl,
+    playerUrl: playerUrl(opened, opts.baseUrl),
     framesDir,
     stage,
     scale: captureHeight / stage.height,
@@ -213,6 +247,7 @@ async function renderVideo(opened, opts, framesDir) {
     await encodeFile(['-i', mp4, '-map', '0:a:0', '-c:a', 'copy', '-map_metadata', '0', '-map_chapters', '0', '-movflags', '+faststart', m4a], { signal: opts.signal });
   }
 
+  if (voiced && output.page) await writePage(opened, opts.baseUrl, out('.html'), opts.signal);
   const beside = await writeBeside(opened, out, opts.silent ? { ...output, captions: false } : output);
   const info = await probe(mp4);
   const video = info.streams.find((s) => s.codec_type === 'video');

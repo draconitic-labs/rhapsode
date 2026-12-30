@@ -132,7 +132,7 @@ function selectedCards(engine) {
 export function engineStatus(/** @type {Engine} */ engine) {
   for (const need of engine.requires ?? []) {
     const p = expand(need).replaceAll('{engineDir}', engine.dir);
-    const found = p.includes('/') ? existsSync(p) : onPath(p);
+    const found = p.includes('/') || path.isAbsolute(p) ? existsSync(p) : onPath(p);
     if (!found) return { ok: false, reason: `Missing: ${need}` };
   }
   if (engine.kind !== 'http-openai' && !listVoices(engine).length) return { ok: false, reason: engine.voicesFrom?.glob ? `No voices found at ${engine.voicesFrom.glob}` : 'No voices found' };
@@ -350,7 +350,8 @@ export function graphicsCards(maxAge = 15_000) {
 }
 
 function onPath(program) {
-  return (process.env.PATH ?? '').split(path.delimiter).some((dir) => existsSync(path.join(dir, program)));
+  const names = process.platform === 'win32' ? ['.exe', '.cmd', '.bat'].map((end) => program + end) : [program];
+  return (process.env.PATH ?? '').split(path.delimiter).some((dir) => names.some((name) => existsSync(path.join(dir, name))));
 }
 
 /** Replaces {placeholders} in one argument. Unknown names are left as written. */

@@ -38,14 +38,15 @@ function pieces(text) {
 }
 
 /**
- * SubRip captions: what is said, when it is said.
+ * What is said, when it is said, in pieces short enough to read at a glance.
  * @param {Script} script
  * @param {Timeline} timeline
+ * @returns {[from: number, to: number, words: string][]}
  */
-export function srt(script, timeline) {
+export function captions(script, timeline) {
   const cue = new Map(timeline.cues.map((c) => [c.utteranceId, c]));
-  let n = 0;
-  let out = '';
+  /** @type {[number, number, string][]} */
+  const out = [];
   for (const u of script.utterances) {
     const c = cue.get(u.id);
     if (u.kind !== 'speech' || !c || !u.display) continue;
@@ -54,11 +55,16 @@ export function srt(script, timeline) {
     let t = c.start;
     for (const part of parts) {
       const end = t + ((c.end - c.start) * part.length) / total;
-      out += `${++n}\n${clock(t, ',')} --> ${clock(end, ',')}\n${part}\n\n`;
+      out.push([t, end, part]);
       t = end;
     }
   }
   return out;
+}
+
+/** The same as a SubRip file. */
+export function srt(/** @type {Script} */ script, /** @type {Timeline} */ timeline) {
+  return captions(script, timeline).map(([from, to, words], n) => `${n + 1}\n${clock(from, ',')} --> ${clock(to, ',')}\n${words}\n\n`).join('');
 }
 
 /** "0:00 Title" lines, the form a YouTube description reads as chapters. */

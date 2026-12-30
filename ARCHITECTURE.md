@@ -143,6 +143,8 @@ Four pages draw twice as fast as one (59.7 pictures a second against 29.9 over 3
 
 The chapter rail costs about 830 pictures in any video, because it is 1,680 pixels wide and moves two at a time. Its ends are square because the browser does not draw a rounded end that small the same way every time, which made the same moment come out different in two pages. The rest of the pictures are the fades as each sentence comes in and the last one dims.
 
+The film as one web page is the same stage without the photographs. `player/pack.js` runs on the stage and takes from it the plan, with the pictures and the diagrams as they were drawn, and the stylesheets, with only the fonts the film used. `src/render/page.js` writes these into one HTML file with the voice, the words and `player/page.js`, the controls. The sound element's clock drives the film. `tests/page.test.js` compares it with the stage, pixel by pixel. The browser version saves the same file.
+
 ## What can be swapped or changed
 
 Each stage of the pipeline is a slot, and the studio shows what fits each one. Nothing here adds a second source of truth: a choice is one key in `config.json` (written only by `src/settings.js`, which knows what each key may be) or one entry in the document's own file, and every stage reads it from there.
@@ -197,7 +199,7 @@ The browser version is the same pipeline with other parts at its two ends. `web/
 - **Files** (`web/files.js`). A dropped file, folder or address becomes the text and a table of its pictures.
 - **Voice** (`web/narrator.js`, `web/voice.worker.js`). The built-in voice runs in a worker. Sentences are spoken in order and a little ahead of the playhead; the estimated timing gives way to the measured one as each arrives. The model is kept in the browser's cache after the first time.
 - **Stage** (`web/stage.js`). The player page in a frame, given a plan. It is the page the desktop exporter photographs, so rule 4 holds here too.
-- **Saving** (`web/save.js`). The stage is drawn into a canvas with the browser's `drawElementImage`, one frame per change, and WebCodecs encodes it. A browser without either can still play the film and save the sound, the captions and the text.
+- **Saving** (`web/save.js`). The stage is drawn into a canvas with the browser's `drawElementImage`, one frame per change, and WebCodecs encodes it. A browser without either can still play the film and save it as a web page, with its sound and its captions.
 
 ## Folders outside the repository
 

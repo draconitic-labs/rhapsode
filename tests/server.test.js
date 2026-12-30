@@ -1,14 +1,16 @@
 // @ts-check
 /** The local server: what it serves, and what it refuses. */
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { homedir } from 'node:os';
 import http from 'node:http';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 // Settings for this run only, so that opening files here does not fill the user's list of recent ones.
-const cache = process.env.RHAPSODE_CACHE ?? path.join(process.env.HOME ?? '', '.cache', 'rhapsode');
+const cache = process.env.RHAPSODE_CACHE ?? path.join(homedir(), '.cache', 'rhapsode');
+mkdirSync(cache, { recursive: true });
 process.env.RHAPSODE_CONFIG = path.join(mkdtempSync(path.join(cache, 'test-server-')), 'config');
 const { startServer } = await import('../src/server/server.js');
 

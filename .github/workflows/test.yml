@@ -1,0 +1,62 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  computer:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg --no-progress -y
+      - run: npm ci
+      - run: node bin/rhapsode.js doctor
+      - run: npm test
+        env: { DIFFERENT: films/different }
+      - run: node bin/rhapsode.js examples/spring.md --out films
+        if: '!cancelled()'
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: 'film-${{ matrix.os }}', path: films, if-no-files-found: ignore }
+
+  safari:
+    name: Safari on ${{ matrix.device }}
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [mac, iphone]
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run web
+      - run: sudo safaridriver --enable
+      - run: node tests/safari.mjs ${{ matrix.device }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: 'safari-${{ matrix.device }}', path: safari-*, if-no-files-found: ignore }

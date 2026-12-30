@@ -39,7 +39,7 @@ const CHOICES = {
 };
 /** Numbers, with the range they are kept in. */
 const RANGES = { 'reading.pauses': [0.5, 2], 'reading.holds': [0.5, 2.5], 'look.size': [0.8, 1.3], speed: [0.5, 2] };
-const SWITCHES = ['look.chapterCards', 'look.rail', 'look.head', 'output.captionTrack', 'output.audio', 'output.captions', 'output.chapters', 'output.transcript'];
+const SWITCHES = ['look.chapterCards', 'look.rail', 'look.head', 'output.captionTrack', 'output.page', 'output.audio', 'output.captions', 'output.chapters', 'output.transcript'];
 const TEXTS = ['look.underWords', 'engine', 'voice'];
 const FOLDERS = ['outputDir'];
 const LISTS = ['reading.omitSections'];

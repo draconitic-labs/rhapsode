@@ -30,6 +30,7 @@ rmSync(path.join(OUT, 'parts'), { recursive: true, force: true });
 await build({ ...common, entryPoints: [at('web/app.js')], outdir: OUT, splitting: true, chunkNames: 'parts/[name]-[hash]' });
 await build({ ...common, entryPoints: [at('web/voice.worker.js')], outfile: path.join(OUT, 'voice.worker.js'), external: ['module', 'worker_threads'] });
 await build({ ...common, entryPoints: [at('player/player.js')], outfile: path.join(OUT, 'player', 'player.js') });
+await build({ ...common, entryPoints: [at('player/page.js')], outfile: path.join(OUT, 'player', 'page.js'), format: 'iife' });
 
 const copy = (from, to, filter) => cpSync(at(from), path.join(OUT, to), { recursive: true, filter });
 copy('web/app.css', 'app.css');
@@ -43,6 +44,7 @@ const tiles = films.map((f) => {
 });
 const page = readFileSync(at('web/index.html'), 'utf8').replace('<!-- films -->', tiles.join('\n    '));
 copy('player/player.css', 'player/player.css');
+copy('player/page.css', 'player/page.css');
 writeFileSync(path.join(OUT, 'player', 'stage.html'), readFileSync(at('player/index.html'), 'utf8').replace(/<!-- The user's own styles[\s\S]*?<link id="own-styles"[^>]*>\n/, ''));
 copy('assets/fonts', 'fonts');
 copy('themes', 'themes', (f) => !f.endsWith('preview.md'));
@@ -52,6 +54,9 @@ copy('node_modules/mermaid/dist/mermaid.min.js', 'vendor/mermaid/mermaid.min.js'
 for (const l of ['base', 'en']) copy(`node_modules/speech-rule-engine/lib/mathmaps/${l}.json`, `rules/${l}.json`);
 for (const f of ['ort-wasm-simd-threaded.wasm', 'ort-wasm-simd-threaded.mjs']) copy(`node_modules/onnxruntime-web/dist/${f}`, `ort/${f}`);
 copy('voices/kokoro', 'voice');
+copy('NOTICE.md', 'NOTICE.md');
+copy('licences', 'licences');
+copy('node_modules/@mediabunny/aac-encoder/licenses/ffmpeg', 'licences/ffmpeg');
 copy('web/films', 'films', (f) => !films.length || f === at('web/films') || films.some((x) => f.startsWith(at('web/films', x.id))));
 
 /** Every large text file beside a compressed copy of itself, for servers that send those. */
