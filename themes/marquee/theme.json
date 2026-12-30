@@ -1,0 +1,11 @@
+{
+  "name": "Marquee",
+  "tagline": "Bold and loud: poster titles, chapters as blocks of colour",
+  "description": "A lecture hall screen. Atkinson Hyperlegible for the text and condensed Archivo capitals for the titles, with each chapter's card a full block of its colour and a band of that colour behind the sentence being read. The strongest colours of the four.",
+  "author": "Rhapsode",
+  "version": "1.0",
+  "rhapsode": 1,
+  "style": "theme.css",
+  "preview": "preview.jpg",
+  "ramp": { "from": 20, "span": 300, "chroma": 0.15, "light": 0.8 }
+}

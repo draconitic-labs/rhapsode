@@ -1,0 +1,24 @@
+{
+  "name": "Kokoro",
+  "description": "Natural voices that run on the processor. The model, 92 MB, is fetched the first time.",
+  "kind": "batch",
+  "rank": 2,
+  "command": ["node", "{engineDir}/engine.mjs", "{job}"],
+  "voices": [
+    { "id": "af_heart", "name": "Heart (American)" },
+    { "id": "af_bella", "name": "Bella (American)" },
+    { "id": "af_nicole", "name": "Nicole (American, hushed)" },
+    { "id": "am_michael", "name": "Michael (American)" },
+    { "id": "am_puck", "name": "Puck (American)" },
+    { "id": "am_fenrir", "name": "Fenrir (American)" },
+    { "id": "bf_emma", "name": "Emma (British)" },
+    { "id": "bf_isabella", "name": "Isabella (British)" },
+    { "id": "bm_george", "name": "George (British)" },
+    { "id": "bm_fable", "name": "Fable (British)" }
+  ],
+  "defaultVoice": "af_heart",
+  "requires": ["node"],
+  "options": {
+    "model": "~/.local/share/rhapsode/kokoro"
+  }
+}

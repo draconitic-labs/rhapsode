@@ -1,0 +1,11 @@
+{
+  "name": "Folio",
+  "tagline": "A printed page: warm paper, dark ink, a centred title page",
+  "description": "A book read aloud. Spectral for the text and Fraunces on the title pages, set in dark ink on warm paper, with the chapter colours taken deep enough to print. Figures drawn in dark ink for a white page are shown as they were drawn.",
+  "author": "Rhapsode",
+  "version": "1.0",
+  "rhapsode": 1,
+  "style": "theme.css",
+  "preview": "preview.jpg",
+  "ramp": { "from": 25, "span": 215, "chroma": 0.13, "light": 0.47 }
+}

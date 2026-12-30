@@ -1,0 +1,25 @@
+/*
+ * Nocturne uses the base typography and adds a kinetic title illustration.
+ *
+ * To make a theme, copy this folder into ~/.config/rhapsode/themes/ under a new name, give it a
+ * name and a line in theme.json, and write what differs below. The tokens a theme usually changes
+ * are in the first block of player/player.css; docs/THEMES.md goes through them.
+ */
+
+/* A frontispiece for each chapter, engraved from the document title. */
+.directed .title .engraving { position: absolute; width: 1030px; height: 1030px; top: 2px; right: -96px; color: var(--hue); }
+.directed .title .frame { left: 130px; right: 933px; bottom: 32px; }
+.directed .title h1 { font-size: 143px; line-height: 0.99; }
+.directed .title.chapter h1 { font-size: 107px; line-height: 1.02; }
+.directed .title .staff { display: none; }
+.directed .title .kicker, .directed .title .where { color: var(--hue); margin-top: 53px; }
+.directed .title .kicker::before { content: ""; display: inline-block; height: 2px; width: 76px; vertical-align: middle; background: currentColor; margin-right: 25px; }
+.directed .title .numeral { font-size: 93px; margin-bottom: 32px; }
+.directed .title .parts { column-gap: 36px; }
+.directed .title .parts li { font-size: 24px; grid-template-columns: 36px 1fr; }
+.directed .title .parts li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.directed .fixed[data-kind="paragraph"]:has(.b-paragraph > .u:only-child) .b-paragraph { text-align: center; }
+.directed .fixed[data-kind="paragraph"]:has(.b-paragraph > .u:only-child) .staff { display: none; }
+.directed .fixed[data-kind="paragraph"]:has(.b-paragraph > .u:only-child) .flow::after {
+  content: ""; display: block; width: 112px; height: 3px; background: var(--hue); margin: 59px auto 0;
+}

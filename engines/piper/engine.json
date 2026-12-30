@@ -1,0 +1,11 @@
+{
+  "name": "Piper",
+  "description": "Fast neural voices that run on the processor. Good for drafts and long documents.",
+  "rank": 1,
+  "kind": "command",
+  "command": ["piper", "--model", "{voice.path}", "--length-scale", "{inverseSpeed}", "--output_file", "{out}"],
+  "input": "stdin",
+  "voicesFrom": { "glob": "~/.local/share/piper/voices/*.onnx" },
+  "defaultVoice": "en_GB-cori-high",
+  "requires": ["piper"]
+}

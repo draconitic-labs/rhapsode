@@ -1,0 +1,11 @@
+{
+  "name": "Drafting",
+  "tagline": "A blueprint: white line on deep blue, over a fine grid",
+  "description": "An engineer's sheet. Space Grotesk for the text and Jura for the lettering, in white on blueprint blue with a ruled grid and a border, and a rail drawn as a dimension line. Figures drawn in dark ink are turned to white line, so they read as part of the drawing.",
+  "author": "Rhapsode",
+  "version": "1.0",
+  "rhapsode": 1,
+  "style": "theme.css",
+  "preview": "preview.jpg",
+  "ramp": { "from": 85, "span": 135, "chroma": 0.11, "light": 0.88 }
+}

@@ -1,0 +1,76 @@
+/*
+ * Folio: a printed page. Warm paper, dark ink, title pages set in the middle.
+ *
+ * The ground is light, so the chapter colours are deep (theme.json) and a figure drawn in dark
+ * ink is left as it was drawn.
+ */
+
+@font-face { font-family: "Spectral"; src: url("fonts/Spectral-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Spectral"; src: url("fonts/Spectral-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: "Spectral"; src: url("fonts/Spectral-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: block; }
+@font-face { font-family: "Spectral"; src: url("fonts/Spectral-SemiBold.woff2") format("woff2"); font-weight: 600 700; font-style: normal; font-display: block; }
+@font-face { font-family: "Fraunces"; src: url("fonts/FrauncesSOFT-WONK-opsz-wght.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: block; }
+
+:root {
+  --ground: #f2ecdf;
+  --ink: #1e1914;
+  --ink-2: #5a5146;
+  --ink-3: #8b8172;
+  --hair: rgba(30, 25, 20, 0.2);
+
+  --serif: "Spectral", "Source Serif 4", serif;
+  --display: "Fraunces", "Spectral", serif;
+  --read: var(--serif);
+  /* A book sets its small words in its own face. */
+  --label: var(--serif);
+
+  --col-left: 390px;
+  --col-width: 1140px;
+  --read-size: 46px;
+  --leading: 1.44;
+  --strong-weight: 600;
+  --strong-lift: 0.5;
+
+  --dark-ink-filter: none;
+
+  --code-value: #7c4a10;
+  --code-name: #1e1914;
+  --code-well: rgba(30, 25, 20, 0.07);
+
+  --node-fill: #faf6ec;
+}
+
+/* ── title pages: centred, with a short rule under the title ── */
+
+.scene.title .frame { left: 210px; right: 210px; align-items: center; text-align: center; }
+.scene.title .staff { display: none; }
+.scene.title h1 { font: 400 128px/1.05 var(--display); font-variation-settings: "SOFT" 40, "WONK" 0; letter-spacing: -0.022em; max-width: 1400px; }
+.scene.title.chapter h1 { font-size: 100px; max-width: 1300px; }
+.scene.title h1::after {
+  content: ""; display: block; width: 150px; height: 2px; margin: 46px auto 0; background: var(--hue);
+  transform: scaleX(var(--grow, 0));
+}
+.scene.title .numeral { font: 300 118px/1 var(--display); font-variation-settings: "SOFT" 40, "WONK" 0; margin: 0 0 20px; }
+.scene.title .kicker { margin-top: 34px; font: italic 400 34px/1.3 var(--serif); letter-spacing: 0; }
+.scene.title .where { justify-content: center; margin-top: 38px; }
+.where span { font: italic 400 29px/1 var(--serif); }
+.scene.title .note { font: italic 400 31px/1.35 var(--serif); }
+.scene.title .note em { font-style: inherit; }
+.scene.title .parts { margin-left: auto; margin-right: auto; text-align: left; }
+.parts li { font: 400 30px/1.28 var(--serif); }
+
+/* ── the page ── */
+
+.head { font: italic 400 27px/1.2 var(--serif); letter-spacing: 0; }
+#rail { height: 2px; }
+
+.b-heading { font: 600 calc(38px * var(--k))/1.25 var(--serif); letter-spacing: 0; }
+.b-heading.chapter { font: 400 calc(68px * var(--k))/1.1 var(--display); letter-spacing: -0.018em; }
+.b-heading.l4, .b-heading.l5, .b-heading.l6 { font-style: italic; font-weight: 400; font-size: calc(36px * var(--k)); }
+.b-list .marker { font: 500 calc(36px * var(--k))/1.84 var(--serif); }
+.b-table th { font-style: italic; font-weight: 400; font-size: max(0.78em, 22px); letter-spacing: 0; }
+.b-quote .q-title { font: 600 calc(31px * var(--k))/1.3 var(--serif); letter-spacing: 0; }
+.b-code .lang { font: italic 400 24px var(--serif); }
+
+/* A figure drawn in light ink for a dark screen is given a dark plate to stand on. */
+.b-figure.ink-light img { background: #1b1712; border-radius: 4px; }

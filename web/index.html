@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhapsode</title>
+<meta name="description" content="Turns a Markdown file into a narrated film, in the browser.">
+<!-- shell:head -->
+<link rel="stylesheet" href="./app.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<!-- shell:header -->
+<main class="rhapsode">
+  <header class="bar" id="main">
+    <div class="name"><h1>Rhapsode</h1><p>Turns a Markdown file into a narrated film.</p></div>
+    <form id="address" role="search">
+      <input id="from" type="text" inputmode="url" autocomplete="off" spellcheck="false" aria-label="Address of a Markdown file or a GitHub project" placeholder="github.com/owner/project">
+      <button type="submit" class="press">Read</button>
+    </form>
+    <button type="button" class="press" id="open" title="A Markdown file, or drop a whole folder on the page">Open a file</button>
+    <button type="button" class="press" id="save">Save the film</button>
+    <input id="file" type="file" multiple accept=".md,.markdown,.mdx,.qmd,.rmd,.txt,image/*" hidden>
+  </header>
+
+  <div class="work">
+    <section class="theatre" id="theatre" aria-label="The film">
+      <div class="stage idle" id="stage">
+        <img class="poster" src="./films/spring/poster.webp" alt="" width="1280" height="720">
+        <button type="button" class="poster-play" id="poster-play" aria-label="Play the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+      </div>
+      <div class="transport">
+        <button type="button" class="glyph" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M7 4.5v15l12.5-7.5z"/><path class="hold" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+        <div class="line">
+          <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Place in the film" aria-valuemin="0"></div>
+          <span class="tip" id="tip" hidden></span>
+        </div>
+        <output class="clock" id="clock">0:00</output>
+        <button type="button" class="glyph" id="full" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v3zM15 4h5v5h-2V6h-3zM4 15h2v3h3v2H4zM18 15h2v5h-5v-2h3z"/></svg></button>
+      </div>
+      <p class="status"><span id="status" role="status"></span><button type="button" class="quiet" id="quiet" hidden>Play without the voice</button></p>
+    </section>
+
+    <aside class="panel" aria-label="The document">
+      <div class="inner">
+        <div class="head"><h2 id="title">How a spring settles</h2></div>
+        <div class="row" id="documents-row" hidden><label for="documents">File</label><select id="documents"></select></div>
+        <div class="paper"><div class="under" id="under" aria-hidden="true"></div><textarea id="text" spellcheck="false" aria-label="The document, in Markdown" placeholder="Write or paste Markdown here"></textarea></div>
+        <p class="note" id="note" hidden></p>
+        <fieldset class="themes" id="themes"><legend>Look</legend></fieldset>
+        <div class="row"><label for="voice">Voice</label><select id="voice"></select></div>
+        <div class="row"><label for="speed">Pace</label><select id="speed"><option value="0.85">Slower</option><option value="1" selected>Normal</option><option value="1.15">Quicker</option><option value="1.3">Fast</option></select></div>
+        <details class="chapters" id="chapters-row"><summary>Parts to read</summary><div id="chapters"></div></details>
+      </div>
+    </aside>
+  </div>
+
+  <section class="also" aria-label="Films to look at">
+    <!-- films -->
+  </section>
+  <p class="about">Drop a note, a README or a folder anywhere on this page. Equations are read out in words and drawn as they are spoken; tables, code, pictures and Mermaid diagrams each get their scene. Your files stay on your computer.</p>
+</main>
+
+<dialog id="saving" aria-labelledby="save-title">
+  <h2 id="save-title">Save the film</h2>
+  <div class="save-picture stage" id="save-picture" hidden></div>
+  <div class="saves">
+    <button type="button" class="press primary" id="save-film" data-save>Video <small>MP4, 1920 × 1080</small></button>
+    <p id="save-no-film" hidden>This browser can't make the video yet. A current Chrome or Edge can. The rest works here.</p>
+    <button type="button" class="press" id="save-sound" data-save>Sound only</button>
+    <button type="button" class="press" id="save-captions" data-save>Captions <small>SRT</small></button>
+    <button type="button" class="press" id="save-chapters" data-save>Chapter list</button>
+  </div>
+  <div class="bar-line" id="save-bar" hidden><span></span></div>
+  <p class="save-status" id="save-status" role="status"></p>
+  <div class="ends"><button type="button" class="press" id="save-stop" hidden>Stop</button><button type="button" class="quiet" id="save-close">Close</button></div>
+</dialog>
+<div class="drop" aria-hidden="true"><p>Drop it here</p></div>
+<!-- shell:footer -->
+</body>
+</html>

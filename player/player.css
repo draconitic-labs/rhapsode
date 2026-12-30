@@ -1,0 +1,369 @@
+/*
+ * The stage: 1920 x 1080.
+ *
+ * Nothing here moves by itself. Everything that changes with time is a custom property that
+ * player.js writes from the time alone, so any frame can be drawn on its own:
+ *
+ *   --o     how visible a spoken part is (0 hidden, 1 full, in between once it has been read)
+ *   --lit   1 while a part is being spoken
+ *   --rise  1 to 0 as a part arrives
+ *   --a     0 to 1 as a piece of a title card, an equation or a diagram arrives
+ *   --grow  0 to 1 as a title card's rule is drawn
+ *   --draw  0 to 1 as a figure is uncovered
+ *
+ * Do not add CSS transitions or animations, here or in a theme.
+ *
+ * The values below are the stage's own look, which is the Nocturne theme. A theme's stylesheet
+ * (themes/<id>/theme.css, docs/THEMES.md) is loaded after this one. It changes the tokens in the
+ * first block, and any rule under it that it wants different.
+ */
+
+@font-face { font-family: "Source Serif 4"; src: url("../fonts/SourceSerif4.woff2") format("woff2"); font-weight: 200 900; font-style: normal; font-display: block; }
+@font-face { font-family: "Source Serif 4"; src: url("../fonts/SourceSerif4-Italic.woff2") format("woff2"); font-weight: 200 900; font-style: italic; font-display: block; }
+@font-face { font-family: "Instrument Serif"; src: url("../fonts/InstrumentSerif.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Instrument Serif"; src: url("../fonts/InstrumentSerif-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: "Archivo"; src: url("../fonts/Archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: block; }
+@font-face { font-family: "IBM Plex Mono"; src: url("../fonts/IBMPlexMono.ttf") format("truetype"); font-weight: 400; font-display: block; }
+
+:root {
+  /* The ground and the ink. Nocturne's ground is exactly black, and a test keeps it so. */
+  --ground: #000000;
+  --ink: #f3efe7;
+  --ink-2: #a9a59c;
+  --ink-3: #6f6c66;
+  --hair: rgba(243, 239, 231, 0.14);
+
+  /* Faces. --read is the reading face until the user asks for the serif or the sans by name. */
+  --serif: "Source Serif 4", "Noto Serif", serif;
+  --sans: "Archivo", "Inter", sans-serif;
+  --display: "Instrument Serif", "Source Serif 4", serif;
+  --mono: "IBM Plex Mono", monospace;
+  --read: var(--serif);
+  /* Small words: the running head, the lines on a card, headings in the column, table heads, diagrams. */
+  --label: var(--sans);
+
+  /* The reading column, and the size and weight of what is read in it. */
+  --col-left: 370px;
+  --col-width: 1180px;
+  --read-size: 44px;
+  --leading: 1.48;
+  --strong-weight: 660;
+  /* How far a bold term stays above the read text around it: 0 dims with it, 1 keeps twice its strength. */
+  --strong-lift: 0.36;
+
+  /* Figures. A figure drawn in dark ink for a white page is turned over on a dark ground. */
+  --dark-ink-filter: invert(1) hue-rotate(180deg) brightness(0.96);
+  --plate: transparent;
+
+  /* Code. Keywords take the chapter's colour. */
+  --code-value: #e9dcbf;
+  --code-name: #ffffff;
+  --code-well: rgba(243, 239, 231, 0.09);
+
+  /* Diagrams. A box is filled with the ground and outlined in the chapter's colour unless a theme
+     sets --node-fill or --node-line; one that mixes the chapter's colour in sets it on .scene,
+     where that colour is known. */
+  --node-line-width: 1.8px;
+  --edge: var(--ink-2);
+  --edge-width: 2px;
+
+  /* Set on #stage by the player from the plan: the scale of the reading text, and the colour ramp
+     as a first hue, the angle it sweeps, its chroma and its lightness. */
+  --k: 1;
+  --from: 222;
+  --span: 216;
+  --chroma: 0.105;
+  --light: 0.84;
+  /* Position on the ramp, 0 to 1; set on each scene, rail segment and chapter mark. */
+  --h: 0;
+}
+
+/* The ramp: one lightness and chroma, the hue sweeping across the ramp. Declared on every element
+   that sets --h, because a custom property is worked out where it is declared, not where it is used. */
+#stage, .scene, #rail .seg, .where i, .parts li {
+  --hue: oklch(var(--light) var(--chroma) calc(var(--from) + var(--span) * var(--h)));
+  --hue-soft: oklch(var(--light) var(--chroma) calc(var(--from) + var(--span) * var(--h)) / 0.2);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ground); overflow: hidden; }
+
+#stage {
+  position: relative; width: 1920px; height: 1080px; overflow: hidden;
+  background: var(--ground); color: var(--ink);
+  font-family: var(--read); font-size: var(--read-size); line-height: var(--leading);
+  font-optical-sizing: auto; font-kerning: normal; text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
+  /* The colour a piece of text has at full strength. Headings change it. */
+  --tone: var(--ink);
+}
+#stage.serif { font-family: var(--serif); }
+#stage.sans { font-family: var(--sans); }
+
+.scene { position: absolute; inset: 0; opacity: 0; }
+
+/* ── running head and chapter rail ── */
+
+.head {
+  position: absolute; left: var(--col-left); top: 84px; width: var(--col-width);
+  font: 500 23px/1.2 var(--label); letter-spacing: 0.02em; color: var(--ink-3);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#stage.no-head .head { display: none; }
+
+/* Square ends: the browser does not draw a rounded end this small the same way every time. */
+#rail { position: absolute; left: 120px; right: 120px; bottom: 44px; height: 3px; display: flex; gap: 8px; }
+#rail .seg { position: relative; height: 100%; background: var(--hair); }
+#rail .seg i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--hue); }
+
+/* ── title scenes ── */
+
+.scene.title .frame { position: absolute; left: 228px; right: 200px; top: 0; bottom: 60px; display: flex; flex-direction: column; justify-content: center; }
+.scene.title .staff {
+  position: absolute; left: 172px; width: 3px; border-radius: 2px; background: var(--hue);
+  transform-origin: 50% 0; transform: scaleY(var(--grow, 0));
+}
+.scene.title h1 {
+  margin: 0; font: 400 136px/1.04 var(--display); letter-spacing: -0.012em; color: var(--ink);
+  text-wrap: balance; max-width: 1400px;
+}
+.scene.title.chapter h1 { font-size: 104px; max-width: 1300px; }
+.scene.title .word { display: inline-block; opacity: var(--a, 0); transform: translateY(calc((1 - var(--a, 0)) * 26px)); }
+.scene.title .numeral {
+  font: italic 400 150px/1 var(--display); color: var(--hue); margin: 0 0 26px -6px;
+  opacity: var(--a, 0);
+}
+.scene.title .kicker {
+  margin-top: 46px; font: 400 30px/1.3 var(--label); font-stretch: 96%; letter-spacing: 0.01em; color: var(--ink-2);
+  opacity: var(--a, 0);
+}
+.scene.title .katex { font-size: 0.92em; }
+
+/* Where a chapter stands among the others: a mark for each, those reached in their own colour. */
+.scene.title .where { display: flex; align-items: center; gap: 8px; margin-top: 44px; opacity: var(--a, 0); }
+.where i { width: 34px; height: 3px; background: var(--hair); }
+.where i.on { background: var(--hue); }
+.where span { margin-left: 14px; font: 400 26px/1 var(--label); font-stretch: 96%; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+
+/* A chapter's cross-reference: where to read more. Shown, not spoken. */
+.scene.title .note {
+  margin-top: 30px; max-width: 1200px; font: 400 28px/1.35 var(--label); font-stretch: 96%; color: var(--ink-2);
+  opacity: var(--a, 0);
+}
+.scene.title .note em { font-style: normal; }
+
+/* The parts of the document, on its title card. */
+.scene.title .parts { margin: 54px 0 0; padding: 0; list-style: none; max-width: 1400px; column-gap: 80px; }
+.scene.title .parts.two { columns: 2; }
+.parts li {
+  display: grid; grid-template-columns: 54px minmax(0, 1fr); align-items: baseline; break-inside: avoid; padding-bottom: 13px;
+  font: 400 27px/1.28 var(--label); font-stretch: 96%; color: var(--ink-2);
+  opacity: var(--a, 0); transform: translateY(calc((1 - var(--a, 0)) * 10px));
+}
+.parts li i { font-style: normal; font-variant-numeric: tabular-nums; color: var(--hue); }
+
+/* ── the reading column ── */
+
+.scene.column .view, .scene.figure .view {
+  position: absolute; left: 0; right: 0; top: 150px; bottom: 96px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 34px, #000 150px, #000 calc(100% - 90px), transparent 100%);
+          mask-image: linear-gradient(to bottom, transparent 0, transparent 34px, #000 150px, #000 calc(100% - 90px), transparent 100%);
+}
+/* The player sets the padding above: the line the part being read is brought to. */
+.flow { position: absolute; left: var(--col-left); width: var(--col-width); top: 0; padding: 300px 0 900px; font-size: calc(var(--read-size) * var(--k)); }
+#stage.sans .flow { font-size: calc(var(--read-size) * 0.932 * var(--k)); font-stretch: 98%; line-height: 1.5; --strong-weight: 640; }
+.flow > .b:first-child { margin-top: 0; }
+
+/* The staff: a thin line beside whatever is being read. */
+.flow .staff { position: absolute; left: -44px; top: 0; width: 3px; height: 0; border-radius: 2px; background: var(--hue); }
+
+/* A spoken part. Blocks fade as a whole; a sentence fades in its colour, so that a bold term
+   inside it can stay brighter than the words around it once they have been read. */
+.u { --o: 0; --lit: 0; --rise: 0; opacity: var(--o); }
+span.u:not(.marker) {
+  opacity: 1;
+  color: color-mix(in oklab, var(--tone) calc(var(--o) * 100%), transparent);
+  --o-strong: min(1, var(--o) * (1 + var(--strong-lift)));
+}
+/* A formula is drawn from pieces that overlap, so it fades as a whole. */
+span.u:not(.marker) .katex { color: var(--tone); opacity: var(--o); }
+
+.b { margin: 0 0 40px; }
+.b-paragraph { text-wrap: pretty; }
+
+strong {
+  font-weight: var(--strong-weight);
+  color: color-mix(in oklab, var(--hue) calc(var(--lit) * 100%), color-mix(in oklab, var(--tone) calc(var(--o-strong, 1) * 100%), transparent));
+}
+/* A paragraph's run-in head ("Theorem.", "Step 1.") keeps the chapter's colour. */
+.b-paragraph.lead-in > .u:first-child > strong:first-child { color: color-mix(in oklab, var(--hue) calc(var(--o-strong, 1) * 100%), transparent); }
+em { font-style: italic; }
+del { text-decoration: line-through; text-decoration-thickness: 2px; color: color-mix(in oklab, currentColor 68%, transparent); }
+mark {
+  color: inherit; padding: 0.04em 0.18em; margin: 0 -0.06em; border-radius: 7px;
+  background: color-mix(in oklab, var(--hue-soft) calc((40% + var(--lit) * 60%) * var(--o, 1)), transparent);
+}
+code { font: 400 0.82em/1 var(--mono); padding: 0.12em 0.3em; border-radius: 7px; background: color-mix(in oklab, var(--code-well) calc(var(--o, 1) * 100%), transparent); }
+
+.b-heading { margin: 70px 0 30px; font: 600 calc(34px * var(--k))/1.25 var(--label); font-stretch: 104%; letter-spacing: 0.005em; --tone: var(--hue); color: var(--tone); }
+/* A chapter heading set in the column, when the user has turned chapter cards off. */
+.b-heading.chapter { margin-top: 0; font: 400 calc(64px * var(--k))/1.1 var(--display); letter-spacing: -0.008em; --tone: var(--ink); }
+.b-heading.l4, .b-heading.l5, .b-heading.l6 { font-size: calc(30px * var(--k)); font-weight: 500; --tone: var(--ink-2); }
+
+.b-list .li { display: grid; grid-template-columns: calc(70px * var(--k)) 1fr; margin: 0 0 20px; }
+.b-list .li.d1 { margin-left: 70px; } .b-list .li.d2 { margin-left: 140px; } .b-list .li.d3 { margin-left: 210px; }
+.b-list .marker { font: 500 calc(33px * var(--k))/1.96 var(--label); font-variant-numeric: tabular-nums; color: var(--hue); }
+.b-list:not(.ordered) .marker:empty::before {
+  content: ""; display: block; width: 9px; height: 9px; border-radius: 50%; margin: calc(33px * var(--k) - 5px) 0 0 6px; background: var(--hue);
+}
+
+/* A figure or a diagram with the stage to itself, and the narrow column read beside a figure. */
+.scene.figure .pin { position: absolute; }
+.scene.figure .pin .b-figure { width: 100%; height: 100%; margin: 0; }
+.scene.figure .pin .b-figure img, .scene.figure .pin .b-drawn svg { width: 100%; height: 100%; max-width: none; max-height: none; }
+.scene.figure .pin .b-diagram { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+.scene.figure .flow { left: 1120px; width: 680px; font-size: calc(var(--read-size) * 0.91 * var(--k)); }
+#stage.sans .scene.figure .flow { font-size: calc(var(--read-size) * 0.84 * var(--k)); }
+.scene.figure .b-list .li { grid-template-columns: calc(48px * var(--k)) 1fr; }
+.scene.figure .b-list .li.d1, .scene.figure .b-list .li.d2, .scene.figure .b-list .li.d3 { margin-left: 34px; }
+
+.b-math { margin: 46px 0 50px; text-align: center; font-size: calc(50px * var(--k)); transform: translateY(calc(var(--rise) * 16px)); }
+.b-math .katex-display { margin: 0; }
+.katex { font-size: 1.04em; }
+.b-math .katex { font-size: 1em; }
+/* An equation arrives a piece at a time, in step with its reading. */
+.b-math .piece { opacity: var(--a, 1); transform: translateY(calc((1 - var(--a, 1)) * 9px)); }
+/* Too wide to be set smaller: broken after its relations and signs, as a book would. */
+.b-math.wrapped .katex-display > .katex, .b-math.wrapped .katex-display > .katex > .katex-html { white-space: normal; }
+.b-math.wrapped .katex-html > .base { margin: 0.18em 0; }
+.tex-error { color: var(--ink-2); }
+
+.b-figure { margin: 50px 0 54px; text-align: center; transform: translateY(calc(var(--rise) * 16px)) scale(calc(1 - var(--rise) * 0.012)); }
+.b-figure img { display: block; width: 100%; height: auto; max-height: 580px; object-fit: contain; background: var(--plate); }
+/* A figure much wider than it is high takes the room at the right of the column as well. */
+.flow > .b-figure.wide { width: calc(var(--col-width) + 250px); }
+.b-figure.ink-dark img { filter: var(--dark-ink-filter); }
+/* A figure is uncovered from the left as it arrives, the way a curve is drawn. */
+.b-figure.drawing img {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--draw, 1) * 118% - 18%), transparent calc(var(--draw, 1) * 118%));
+          mask-image: linear-gradient(to right, #000 calc(var(--draw, 1) * 118% - 18%), transparent calc(var(--draw, 1) * 118%));
+}
+
+/* Diagrams drawn from mermaid source, restyled for the stage: boxes on the ground, outlined in
+   the chapter's colour, with lines strong enough to follow. Each box and line arrives in turn. */
+.b-drawn svg { display: block; margin: 0 auto; width: auto; height: auto; max-width: 100%; max-height: 580px; overflow: visible; }
+.b-drawn .node rect, .b-drawn .node polygon, .b-drawn .node circle, .b-drawn .node ellipse, .b-drawn .node path, .b-drawn .cluster rect {
+  fill: var(--node-fill, var(--ground)) !important; stroke: var(--node-line, var(--hue)) !important; stroke-width: var(--node-line-width) !important;
+}
+.b-drawn .nodeLabel, .b-drawn .edgeLabel, .b-drawn .label, .b-drawn text { color: var(--ink) !important; fill: var(--ink) !important; font-family: var(--label) !important; }
+.b-drawn .edgeLabel, .b-drawn .edgeLabel p, .b-drawn .labelBkg { background: var(--ground) !important; color: var(--ink-2) !important; }
+.b-drawn .flowchart-link, .b-drawn .edgePath path, .b-drawn .messageLine0, .b-drawn .messageLine1, .b-drawn .relation { stroke: var(--edge) !important; stroke-width: var(--edge-width) !important; }
+.b-drawn marker path, .b-drawn .arrowheadPath, .b-drawn .marker { fill: var(--edge) !important; stroke: var(--edge) !important; }
+.b-drawn sup, .b-drawn sub { font-size: 0.72em; line-height: 0; }
+.b-drawn .piece { opacity: var(--a, 1); }
+
+.b-figure.missing { padding: 60px 0; font: 400 28px var(--label); color: var(--ink-3); border: 1px dashed var(--hair); border-radius: 12px; }
+
+.b-code {
+  position: relative; margin: 46px 0 50px; padding: 4px 0;
+  font: 400 calc(30px * var(--k))/1.52 var(--mono); white-space: pre; overflow: hidden;
+  transform: translateY(calc(var(--rise) * 16px));
+}
+.b-code code { font: inherit; padding: 0; background: none; }
+.b-code.wrapped { white-space: pre-wrap; overflow-wrap: anywhere; }
+.b-table.cut { overflow-wrap: anywhere; }
+.b-code.fitted .lang { display: none; }
+.b-code .lang { position: absolute; right: 0; top: 0; font: 500 21px var(--label); color: var(--ink-3); }
+.b-code.b-diagram { font-size: calc(22px * var(--k)); color: var(--ink-2); white-space: pre-wrap; }
+.hljs-keyword, .hljs-built_in, .hljs-literal, .hljs-type { color: var(--hue); }
+.hljs-string, .hljs-number, .hljs-symbol, .hljs-attr { color: var(--code-value); }
+.hljs-comment, .hljs-quote { color: var(--ink-3); font-style: italic; }
+.hljs-title, .hljs-function .hljs-title, .hljs-name { color: var(--code-name); }
+
+.b-table { width: 100%; margin: 46px 0 52px; border-collapse: separate; border-spacing: 0; font-size: calc(36px * var(--k)); line-height: 1.36; }
+.b-table th { font: 500 max(0.667em, 19px)/1.3 var(--label); letter-spacing: 0.02em; color: var(--ink-2); text-align: left; padding: 0 1.16em 0.66em 0; border-bottom: 1px solid var(--hair); }
+.b-table td { padding: 0.5em 0.78em 0.5em 0; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.b-table tr > :last-child { padding-right: 0; }
+
+/* A quote's rule runs where the staff does, so the staff lights the part of it being read and
+   there is one line beside the text, not two. */
+.b-quote { margin: 46px 0 50px -44px; padding: 2px 0 2px 42px; border-left: 2px solid var(--hue-soft); font-style: italic; }
+.b-quote .b-quote { margin-left: 0; }
+.b-quote > .b:last-child { margin-bottom: 0; }
+.b-quote.callout { font-style: normal; }
+.b-quote .q-title { margin: 0 0 14px; font: 600 calc(27px * var(--k))/1.3 var(--label); font-stretch: 104%; font-style: normal; letter-spacing: 0.01em; --tone: var(--hue); }
+
+.b-rule { border: 0; height: 1px; width: 180px; margin: 64px 0; background: var(--hair); }
+/* A formula and the punctuation after it. The formula itself may still run onto a second line. */
+.tie { white-space: nowrap; }
+.tie .katex { white-space: normal; }
+
+/* Composed shots. The same DOM, cue ids and fallbacks serve all themes. */
+.directed .head {
+  top: 70px; left: 120px; width: 1680px; display: flex; gap: 24px; align-items: center;
+  font: 500 28px/1.2 var(--label); color: var(--ink-2); letter-spacing: 0;
+}
+.directed .head::after { content: ""; height: 1px; background: var(--hair); flex: 1; }
+.directed .folio { color: var(--hue); font: 400 23px var(--mono); }
+.directed .column { --col-width: 1360px; --col-left: 280px; --read-size: 50px; --leading: 1.38; }
+.directed .column .flow > .staff + .b { margin-top: 0; }
+.directed .fixed .b-paragraph { text-wrap: balance; }
+.directed .column[data-kind="paragraph"]:has(.b-paragraph > .u:only-child) { --read-size: 65px; --leading: 1.29; }
+.directed .column .b-heading { font-size: calc(49px * var(--k)); }
+.directed .column.indexed { --col-left: 760px; --col-width: 1000px; --read-size: 45px; }
+.terms { position: absolute; left: 125px; top: 50%; transform: translateY(-50%); width: 520px; }
+.terms > div {
+  border-top: 1px solid var(--hair); padding: 24px 0; font: 400 60px/1.08 var(--display);
+  color: color-mix(in oklab, var(--ink-2), var(--hue) calc(var(--lit, 0) * 100%));
+  opacity: var(--o, 0); transform: translateX(calc(var(--lit, 0) * 16px));
+}
+.directed .column .b-quote { padding-left: 65px; border-width: 4px; }
+.directed .column .q-title { font-size: calc(46px * var(--k)); margin-bottom: 32px; font-weight: 520; }
+.directed .column[data-kind="quote"] { --read-size: 57px; }
+.directed .flow > .b-math { font-size: calc(86px * var(--k)); margin-bottom: 70px; }
+.directed .fixed .b-math + .b-paragraph { text-align: center; font-size: 0.93em; }
+.directed .fixed[data-kind="math"] .staff { display: none; }
+.directed .b-math.tracing .piece {
+  transform: none; opacity: calc(0.52 + var(--a, 0) * 0.48);
+  color: color-mix(in oklab, var(--hue) calc(100% - var(--a, 0) * 100%), var(--ink));
+}
+.directed .katex .paired { color: oklch(var(--light) var(--chroma) calc(var(--from) + var(--span) * var(--symbol))); }
+.directed .flow > .b-code:not(.b-diagram) {
+  font-size: calc(37px * var(--k)); padding: 40px 52px; border-left: 4px solid var(--hue);
+  background: color-mix(in oklab, var(--hue) 6%, var(--ground)); border-radius: 0 18px 18px 0;
+}
+.directed .b-code .lang { right: 22px; top: 14px; color: var(--hue); }
+.directed .column:is([data-kind="code"],[data-kind="table"],.comparison) { --col-width: 1540px; --col-left: 190px; }
+.directed .column:is([data-kind="code"],.comparison) .staff { display: none; }
+.directed .b-table { font-size: calc(42px * var(--k)); font-variant-numeric: tabular-nums; }
+.directed .b-table th { color: var(--hue); font-weight: 580; }
+.directed .b-table :is(th,td) { padding-inline: 24px; }
+.directed .b-table tbody tr > td { background-color: color-mix(in oklab, var(--hue) calc(var(--lit) * 11%), transparent); }
+.directed .b-table .quantity {
+  background-image: linear-gradient(var(--hue), var(--hue)); background-position: 24px calc(100% - 7px);
+  background-size: calc((100% - 48px) * var(--extent) * (1 - var(--rise))) 6px; background-repeat: no-repeat;
+}
+.directed .comparison .b-list { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); gap: 55px; margin-top: 65px; }
+.directed .comparison .b-list .li { display: block; margin: 0; border-top: 2px solid var(--hue); padding-top: 16px; }
+.directed .comparison .li-body { font-size: calc(38px * var(--k)); line-height: 1.36; }
+.directed .comparison .li-body strong { font-family: var(--label); font-weight: 550; }
+.directed .comparison .li-body .u:first-child > strong:only-child { display: block; font-size: 1.09em; margin-bottom: 12px; }
+.directed .comparison .marker { display: block; font: 400 80px/1.1 var(--display); margin-bottom: 25px; }
+.directed .comparison .marker:empty { height: 34px; }
+.directed .comparison .marker:empty::before { display: none; }
+
+.directed .illustrated .b-list { margin-top: 36px; }
+.directed .illustrated .b-list .li { padding-top: 0; border: none; position: relative; }
+.directed .illustrated .marker { position: absolute; right: 0; top: 0; font-size: 40px; color: var(--trace-ink); }
+.directed .illustrated .li-body { font-size: calc(36px * var(--k)); }
+.directed .illustrated .li-body strong { color: var(--trace-ink); }
+.trace circle { fill: var(--trace-ink); }
+.directed .illustrated .li { --trace-ink: var(--curve); }
+.directed[data-theme="folio"] .illustrated .li { --trace-ink: color-mix(in srgb, var(--curve), var(--ink) 50%); }
+.directed.monochrome .illustrated .li { --trace-ink: var(--ink); }
+.trace { width: 95%; height: 184px; display: block; margin: 0 auto 16px 0; }
+.trace path { fill: none; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 1; stroke: var(--trace-ink); }
+.plot { position: relative; }
+.b-figure.plot .plot-base { position: absolute; inset: 0; mask-image: none; }
+.b-figure.plot.drawing img:last-child { mask-image: linear-gradient(to right, #000 calc(var(--draw) * 104% - 4%), transparent calc(var(--draw) * 104%)); }
+.b-figure.plot:not(.drawing) .plot-base { visibility: hidden; }

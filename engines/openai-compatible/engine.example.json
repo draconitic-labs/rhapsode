@@ -1,0 +1,9 @@
+{
+  "name": "Local speech server",
+  "description": "Any server that answers POST /v1/audio/speech. Copy this folder to ~/.config/rhapsode/engines/<name>/, rename this file to engine.json and set the address, model and voices.",
+  "kind": "http-openai",
+  "baseUrl": "http://127.0.0.1:8880",
+  "model": "kokoro",
+  "voices": [{ "id": "af_heart", "name": "Heart" }],
+  "defaultVoice": "af_heart"
+}

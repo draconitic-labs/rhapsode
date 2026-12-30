@@ -1,0 +1,11 @@
+{
+  "name": "Nocturne",
+  "tagline": "True black, luminous curves and editorial type",
+  "description": "Engraved title scenes on true black. Source Serif for reading, Instrument Serif on the cards, a thin rule beside the line being read, and one hue per chapter running from blue through rose to amber.",
+  "author": "Rhapsode",
+  "version": "1.0",
+  "rhapsode": 1,
+  "style": "theme.css",
+  "preview": "preview.jpg",
+  "ramp": { "from": 222, "span": 216, "chroma": 0.105, "light": 0.84 }
+}

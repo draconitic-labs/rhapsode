@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Rhapsode turns a Markdown file into a narrated video on this computer.">
+<title>Rhapsode</title>
+<link rel="icon" href="/assets/icon.svg">
+<link rel="stylesheet" href="/ui/ui.css">
+</head>
+<body>
+
+<header class="top">
+  <p class="mark" aria-hidden="true"><svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+    <path stroke="#84d9ff" d="M3 25V7L19 16Z" stroke-width="2.2" stroke-linejoin="round"/>
+    <path stroke="#ba9eff" d="M9 27V5L27 16Z" stroke-width="2.2" stroke-linejoin="round"/>
+    <path stroke="#ff9fba" d="M15 28V4L30 16Z" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>Rhapsode</p>
+  <nav id="nav" class="nav" aria-label="Places">
+    <button type="button" data-go="library"><svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><span data-name="Library">Library</span></button>
+    <button type="button" data-go="studio" title="Opens the document opened last"><svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 4h18v16H3zM10 9l5 3-5 3z"/></svg><span data-name="Studio">Studio</span></button>
+    <button type="button" data-go="videos"><svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 7h18v14H3zM7 3h10M9 12h6M12 10v6"/></svg><span data-name="Videos">Videos</span><span id="nav-jobs" class="count" hidden></span></button>
+    <button type="button" data-go="voices"><svg width="17" height="17" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 10v4M7 6v12M12 3v18M17 7v10M21 10v4"/></svg><span data-name="Voices">Voices</span></button>
+  </nav>
+  <button id="commands-open" class="commands-open" type="button">Quick actions <kbd>Ctrl K</kbd></button>
+</header>
+
+<!-- Library: choose a file -->
+<main id="library" class="view">
+  <aside class="places">
+    <h2>Library</h2>
+    <ul id="roots" class="roots" aria-label="What the list shows"></ul>
+    <button id="browse-open" class="quiet-button" type="button">Browse folders</button>
+    <button id="open-sample" class="quiet-button" type="button" title="How a spring settles">Explore sample</button>
+    <div id="return-to" hidden><h2>Recently opened</h2><div id="recent-links"></div></div>
+  </aside>
+  <section class="shelf" aria-label="Files">
+    <section id="feature" aria-labelledby="feature-title">
+      <div id="cover-art" aria-hidden="true"></div>
+      <div class="feature-copy">
+        <p id="feature-tag">Sample project</p>
+        <h1 id="feature-title">How a spring settles</h1>
+        <div class="feature-actions">
+          <button id="resume" type="button" class="button primary">Explore sample</button>
+          <button id="open-folder" type="button" class="button">Browse files</button>
+        </div>
+      </div>
+    </section>
+    <div class="find">
+      <h2 id="place-name">All files</h2>
+      <label for="query" class="sr">Find a file</label>
+      <input id="query" type="search" autocomplete="off" spellcheck="false" placeholder="Search Markdown files or paste a path">
+      <span id="count" class="quiet" aria-live="polite"></span>
+    </div>
+    <p id="library-say" class="say" role="status" hidden></p>
+    <div id="browse" class="browse" hidden>
+      <nav id="crumbs" class="crumbs" aria-label="Folder"></nav>
+      <div class="browse-actions">
+        <button id="browse-add" class="button" type="button">Add this folder to the library</button>
+        <button id="browse-close" class="quiet-button" type="button">Back to the list</button>
+      </div>
+    </div>
+    <div class="rows-box">
+      <table class="rows files-table">
+        <thead><tr>
+          <th class="c-pick"><input id="pick-all" type="checkbox" aria-label="Choose every file shown"></th>
+          <th class="c-name"><button type="button" data-sort="name">Document</button></th>
+          <th class="c-folder"><button type="button" data-sort="folder">Folder</button></th>
+          <th class="c-made">Made</th>
+          <th class="c-when"><button type="button" data-sort="" aria-sort="descending">Modified</button></th>
+        </tr></thead>
+        <tbody id="files"></tbody>
+      </table>
+      <p id="library-note" class="note" hidden></p>
+    </div>
+    <div id="pages" class="pages" hidden>
+      <button id="page-back" class="quiet-button" type="button">Previous</button>
+      <span id="page-text" class="quiet"></span>
+      <button id="page-on" class="quiet-button" type="button">Next</button>
+    </div>
+    <div id="chosen" class="chosen" hidden>
+      <b id="chosen-count"></b>
+      <label class="inline"><span>Engine</span><select id="chosen-engine"></select></label>
+      <label class="inline"><span>Voice</span><select id="chosen-voice"></select></label>
+      <span class="push"></span>
+      <button id="chosen-clear" class="quiet-button" type="button">Clear</button>
+      <button id="chosen-audio" class="button" type="button">Audio only</button>
+      <button id="chosen-video" class="button primary" type="button">Make videos</button>
+      <p id="chosen-note" class="hint" hidden></p>
+    </div>
+  </section>
+</main>
+
+<!-- Studio: one document -->
+<main id="studio" class="view" hidden>
+  <header class="docbar">
+    <div class="doc-name"><h1 id="title"></h1><p id="facts" class="quiet"></p></div>
+    <div class="make">
+      <button id="to-check" class="quiet-button" type="button" title="Go to the next place where something in the file could not be read aloud or shown" hidden></button>
+      <button id="side-open" class="quiet-button narrow-only" type="button" aria-expanded="false" aria-controls="side">Settings</button>
+      <button id="narrate" class="quiet-button" type="button" title="Speak the whole script now and keep it. Nothing is written to the videos folder, and making the video afterwards is quick.">Narrate only</button>
+      <button id="make-audio" class="button" type="button" title="Write the narration as a sound file with its captions and chapter list, and no picture.">Audio only</button>
+      <button id="draft" class="button" type="button" title="Save a separate MP4 of this preview without sound">Silent draft</button>
+      <button id="make" class="button primary" type="button" title="Speak what has not been spoken yet, then draw and write the video.">Make video</button>
+    </div>
+  </header>
+  <p id="problem" class="problem" role="alert" hidden></p>
+
+  <div class="bench">
+    <section class="copy" aria-label="Script">
+      <div class="copy-switch">
+        <button type="button" id="show-script" aria-pressed="true">Script</button>
+        <button type="button" id="show-shots" aria-pressed="false">Scenes <span id="shot-count"></span></button>
+      </div>
+      <div id="shot-panel" hidden>
+        <select id="shot-filter" aria-label="Filter scenes"></select>
+        <ol id="shot-list"></ol>
+      </div>
+      <div class="copy-tools" id="copy-tools">
+        <label for="script-find" class="sr">Find in the script</label>
+        <input id="script-find" type="search" autocomplete="off" spellcheck="false" placeholder="Find text">
+        <span id="script-count" class="quiet" aria-live="polite"></span>
+        <button id="script-chapters" class="quiet-button" type="button" aria-pressed="false">Chapters</button>
+        <button id="script-follow" class="quiet-button" type="button" aria-pressed="true">Follow</button>
+      </div>
+      <ol id="script" class="script" tabindex="-1"></ol>
+    </section>
+
+    <section class="watch" aria-label="Preview">
+      <div id="frame" class="frame"><iframe id="stage" title="Video preview" tabindex="-1"></iframe></div>
+      <div class="transport">
+        <button id="back" class="icon-button" type="button" aria-label="Sentence before" title="Sentence before">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M15 4v12L6.5 10zM4.5 4h1.8v12H4.5z" fill="currentColor"/></svg></button>
+        <button id="play" class="icon-button play" type="button" aria-label="Play" title="Play or pause (space)">
+          <svg class="i-play" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M6 3.6v12.8L16.4 10z" fill="currentColor"/></svg>
+          <svg class="i-pause" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M5.5 4h3v12h-3zM11.5 4h3v12h-3z" fill="currentColor"/></svg></button>
+        <button id="on" class="icon-button" type="button" aria-label="Next sentence" title="Next sentence">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 4v12l8.500-6zM13.700 4h1.800v12h-1.800z" fill="currentColor"/></svg></button>
+        <div class="clock"><span id="now">0:00</span><span class="quiet"> of <span id="total">0:00</span></span></div>
+        <p id="narration" class="state"></p>
+        <button id="expand" type="button" class="icon-button" aria-pressed="false" aria-label="Enlarge preview" title="Enlarge preview (F)">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 8V2H8 M12 2H18V8 M2 12V18H8 M12 18H18V12"/></svg>
+        </button>
+      </div>
+      <div class="sentence">
+        <p id="saying" class="saying"></p>
+        <p id="said" class="said" hidden></p>
+        <div class="sentence-actions">
+          <button id="hear" class="button" type="button">Hear this sentence</button>
+          <button id="reword-now" class="quiet-button" type="button">Reword</button>
+          <button id="skip-now" class="quiet-button" type="button">Leave this block out</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="side" class="side">
+      <div class="tabs" role="tablist" aria-label="Settings">
+        <button id="tab-look" role="tab" aria-selected="true" aria-controls="look" type="button">Look</button>
+        <button id="tab-voice" role="tab" aria-selected="false" aria-controls="voice-panel" type="button" tabindex="-1">Voice</button>
+        <button id="tab-reading" role="tab" aria-selected="false" aria-controls="reading" type="button" tabindex="-1">Reading</button>
+        <button id="tab-output" role="tab" aria-selected="false" aria-controls="output" type="button" tabindex="-1">Output</button>
+      </div>
+
+      <div id="voice-panel" class="panel" hidden role="tabpanel" aria-labelledby="tab-voice">
+        <p class="scope-note">Who reads this document.</p>
+        <div class="row"><label for="engine">Engine</label><select id="engine"></select></div>
+        <p id="engine-why" class="hint"></p>
+        <div class="row"><label for="voice">Voice</label><select id="voice"></select></div>
+        <div class="row"><label for="speed">Pace</label>
+          <span class="range"><input id="speed" type="range" min="0.8" max="1.3" step="0.05" value="1"><output id="speed-out" for="speed">1.00</output></span></div>
+        <p id="engine-note" class="note" hidden></p>
+        <div class="row stack ready">
+          <p id="ready-text"></p>
+          <div class="meter"><i id="ready-bar"></i></div>
+        </div>
+        <div class="row stack">
+          <button id="use-default" class="button" type="button">Use for new videos</button>
+          <p id="use-note" class="hint"></p>
+        </div>
+        <div class="row stack">
+          <button id="engines-open" class="quiet-button" type="button">Compare and manage voices</button>
+        </div>
+      </div>
+
+      <!-- How the file becomes speech -->
+      <div id="reading" class="panel" role="tabpanel" hidden>
+        <p class="scope-note">These apply to every video.</p>
+        <div class="row"><label for="r-equations">Equations on their own line</label>
+          <select id="r-equations" data-setting="reading.equations"><option value="read">Read aloud</option><option value="show">Shown in silence</option></select></div>
+        <div class="row"><label for="r-tables">Tables</label>
+          <select id="r-tables" data-setting="reading.tables"><option value="read">Read row by row</option><option value="show">Shown in silence</option><option value="omit">Left out</option></select></div>
+        <div class="row"><label for="r-code">Code</label>
+          <select id="r-code" data-setting="reading.code"><option value="show">Shown in silence</option><option value="omit">Left out</option></select></div>
+        <div class="row"><label for="r-figures">Figures and diagrams</label>
+          <select id="r-figures" data-setting="reading.figures"><option value="show">Shown</option><option value="omit">Left out</option></select></div>
+        <div class="row"><label for="r-quotes">Quotes and callouts</label>
+          <select id="r-quotes" data-setting="reading.quotes"><option value="read">Read aloud</option><option value="omit">Left out</option></select></div>
+        <div class="row"><label for="r-pauses">Pauses between sentences</label>
+          <span class="range"><input id="r-pauses" type="range" min="0.5" max="2" step="0.1" data-setting="reading.pauses" data-unit="times"><output for="r-pauses"></output></span></div>
+        <div class="row"><label for="r-holds">Time on silent blocks</label>
+          <span class="range"><input id="r-holds" type="range" min="0.5" max="2.5" step="0.1" data-setting="reading.holds" data-unit="times"><output for="r-holds"></output></span></div>
+        <div class="row"><label for="r-references">A line of cross-references under a chapter heading</label>
+          <select id="r-references" data-setting="reading.references"><option value="card">Shown on its card</option><option value="read">Read aloud</option></select></div>
+        <div class="row stack"><label for="r-omit">Sections left out of every video, by heading</label>
+          <input id="r-omit" type="text" data-setting="reading.omitSections" data-type="list" spellcheck="false" placeholder="References, Further reading"></div>
+        <div class="row stack">
+          <button id="lexicon-open" class="button" type="button">Pronunciations</button>
+          <p class="hint">Respellings for words a voice gets wrong. To change one sentence of this file only, reword it in the script.</p>
+        </div>
+      </div>
+
+      <!-- How the stage looks -->
+      <div id="look" class="panel" role="tabpanel">
+        <div class="row"><label for="l-composition">Layout</label>
+          <select id="l-composition" data-setting="look.composition"><option value="scenes">Scenes</option><option value="scroll">Continuous</option></select></div>
+        <p class="scope-note">Applies to all videos. Preview updates live.</p>
+        <div class="row stack"><span class="label" id="l-theme-label">Theme</span>
+          <div id="themes" class="themes" role="radiogroup" aria-labelledby="l-theme-label"></div>
+          <p id="theme-line" class="theme-line"></p>
+          <p id="theme-note" class="note" role="status" hidden></p>
+          <button id="themes-folder" class="quiet-button" type="button">Add themes</button>
+          <p class="hint">A theme is a folder holding a stylesheet. One put in the themes folder appears here.</p></div>
+        <div class="row stack"><span class="label" id="l-ramp-label">Chapter colours</span>
+          <div id="ramps" class="ramps" role="radiogroup" aria-labelledby="l-ramp-label"></div></div>
+        <div class="row"><label for="l-size">Text size</label>
+          <span class="range"><input id="l-size" type="range" min="0.8" max="1.3" step="0.05" data-setting="look.size" data-unit="percent"><output for="l-size"></output></span></div>
+        <div class="row"><label for="l-face">Reading typeface</label>
+          <select id="l-face" data-setting="look.face"><option value="theme">The theme’s own</option><option value="serif">Serif</option><option value="sans">Sans serif</option></select></div>
+        <div class="row"><label for="l-ahead">Text the voice has not reached</label>
+          <select id="l-ahead" data-setting="look.ahead"><option value="hidden">Hidden</option><option value="faint">Shown faintly</option></select></div>
+        <div class="row"><label for="l-after">Text already read</label>
+          <select id="l-after" data-setting="look.after"><option value="dimmed">Dimmed</option><option value="bright">Kept bright</option><option value="faint">Nearly gone</option></select></div>
+        <div class="row"><label for="l-cards">Chapter headings</label>
+          <select id="l-cards" data-setting="look.chapterCards" data-type="boolean"><option value="true">On their own</option><option value="false">In the text</option></select></div>
+        <div class="row"><label for="l-figures">Large figures</label>
+          <select id="l-figures" data-setting="look.figures"><option value="stage">Alone first</option><option value="column">In the column</option></select></div>
+        <div class="row"><label for="l-rail">Progress line along the bottom</label>
+          <input id="l-rail" class="switch" type="checkbox" data-setting="look.rail"></div>
+        <div class="row"><label for="l-head">Chapter name above the text</label>
+          <input id="l-head" class="switch" type="checkbox" data-setting="look.head"></div>
+        <div class="row"><label for="l-under">Line under the title</label>
+          <select id="l-under" data-setting="look.under"><option value="facts">Parts and length</option><option value="words">Your own words</option><option value="none">Nothing</option></select></div>
+        <div class="row stack" id="l-words-row" hidden><label for="l-words">Your words under the title</label>
+          <input id="l-words" type="text" data-setting="look.underWords" maxlength="120"></div>
+        <div class="row stack">
+          <button id="stage-css" class="button" type="button">Open the settings folder</button>
+          <p class="hint">A file named <code>stage.css</code> in that folder is loaded after the theme’s styles, for changes these controls do not cover.</p>
+        </div>
+      </div>
+
+      <!-- What is written -->
+      <div id="output" class="panel" role="tabpanel" hidden>
+        <p class="scope-note">These apply to every video.</p>
+        <div class="row"><label for="o-height">Picture</label>
+          <select id="o-height" data-setting="output.height" data-type="number"><option value="720">1280 × 720</option><option value="1080">1920 × 1080</option><option value="1440">2560 × 1440</option><option value="2160">3840 × 2160</option></select></div>
+        <div class="row"><label for="o-fps">Frames a second</label>
+          <select id="o-fps" data-setting="stage.fps" data-type="number"><option value="30">30</option><option value="60">60</option></select></div>
+        <div class="row stack"><label for="o-encoder">Encoder</label>
+          <select id="o-encoder" data-setting="output.encoder"></select></div>
+        <p id="o-encoder-note" class="hint" hidden></p>
+        <div class="row"><label for="o-quality">Quality</label>
+          <select id="o-quality" data-setting="output.quality"><option value="small">Smaller file</option><option value="standard">Standard</option><option value="fine">Finest</option></select></div>
+        <p class="hint">Finest renders text and graphics at up to 1.5× the output size, capped at 4K, for cleaner edges.</p>
+        <div class="row"><label for="o-loudness">Loudness of the voice</label>
+          <select id="o-loudness" data-setting="output.loudness" data-type="number"><option value="-19">Quieter</option><option value="-16">Standard</option><option value="-14">Louder</option></select></div>
+        <div class="row"><label for="o-track">Captions inside the video</label>
+          <input id="o-track" class="switch" type="checkbox" data-setting="output.captionTrack"></div>
+        <div class="row"><label for="o-audio">Narration as its own file</label>
+          <input id="o-audio" class="switch" type="checkbox" data-setting="output.audio"></div>
+        <div class="row"><label for="o-captions">Captions file</label>
+          <input id="o-captions" class="switch" type="checkbox" data-setting="output.captions"></div>
+        <div class="row"><label for="o-chapters">Chapter list</label>
+          <input id="o-chapters" class="switch" type="checkbox" data-setting="output.chapters"></div>
+        <div class="row"><label for="o-transcript">Transcript</label>
+          <input id="o-transcript" class="switch" type="checkbox" data-setting="output.transcript"></div>
+        <div class="row stack"><span class="label">Finished files go to</span>
+          <div class="where" data-folder="outputDir"></div></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="timeline" aria-label="Timeline">
+    <div class="timeline-tools">
+      <b id="format" class="format"></b>
+      <p id="score-note" class="quiet"></p>
+      <button id="zoom-out" class="icon-button" type="button" aria-label="Show more of the document" title="Show more (Ctrl and scroll)">−</button>
+      <button id="zoom-fit" class="quiet-button" type="button">Whole document</button>
+      <button id="zoom-in" class="icon-button" type="button" aria-label="Look closer" title="Look closer (Ctrl and scroll)">+</button>
+    </div>
+    <div id="score" class="score" role="slider" tabindex="0" aria-label="Position in the video" aria-valuemin="0" aria-valuenow="0">
+      <canvas id="ribbon"></canvas>
+      <div id="playhead" class="playhead"></div>
+      <div id="hover" class="hover" hidden></div>
+    </div>
+    <div id="minimap" class="minimap" hidden><canvas id="minimap-canvas"></canvas></div>
+  </section>
+</main>
+
+<!-- Videos: what is being made, and what has been -->
+<main id="videos" class="view page" hidden>
+  <section class="section">
+    <header class="section-head"><h1>Queue</h1><span id="queue-count" class="quiet"></span></header>
+    <ol id="queue" class="queue"></ol>
+    <p id="queue-note" class="note">Nothing is waiting. Choose files in the library, or open one and press Make video.</p>
+  </section>
+  <section class="section">
+    <header class="section-head"><h1>Finished</h1><span id="finished-count" class="quiet"></span><span class="push"></span><span class="where" data-folder="outputDir"></span></header>
+    <table class="rows finished-table" id="finished-table">
+      <thead><tr><th class="c-name">Title</th><th class="c-kind">Kind</th><th class="c-num">Length</th><th class="c-num">Size</th><th class="c-when">Made</th><th class="c-act"><span class="sr">Actions</span></th></tr></thead>
+      <tbody id="finished"></tbody>
+    </table>
+    <p id="finished-note" class="note" hidden></p>
+    <button id="finished-go" class="button" type="button" hidden>Go to the library</button>
+  </section>
+</main>
+
+<!-- Voices: the engines that speak -->
+<main id="voices" class="view" hidden>
+  <aside class="engine-col">
+    <h2>Engines</h2>
+    <ul id="engine-list" class="engine-list"></ul>
+    <h2>Add an engine</h2>
+    <button class="quiet-button" type="button" data-add="http-openai">A speech server</button>
+    <button class="quiet-button" type="button" data-add="batch">A worker that keeps a model loaded</button>
+    <button class="quiet-button" type="button" data-add="command">A program run for each sentence</button>
+    <h2>Also</h2>
+    <button id="lexicon-open-2" class="quiet-button" type="button">Pronunciations</button>
+    <button id="engines-folder" class="quiet-button" type="button">Open the engines folder</button>
+  </aside>
+  <div class="engine-main">
+    <section class="machine" aria-label="Graphics cards">
+      <h2>Graphics cards</h2>
+      <ul id="cards" class="cards"></ul>
+      <p id="cards-note" class="hint" hidden></p>
+    </section>
+    <section id="engine-detail" class="engine-detail" aria-live="polite"></section>
+  </div>
+</main>
+
+<footer id="foot" class="foot" hidden>
+  <div id="job" class="job" hidden>
+    <div class="meter"><i id="job-bar"></i></div>
+    <p><b id="job-title"></b><span id="job-text"></span></p>
+    <span id="job-more" class="quiet"></span>
+    <button id="cancel" class="quiet-button" type="button">Cancel</button>
+  </div>
+  <div id="result" class="result" hidden>
+    <p id="result-text"></p>
+    <button id="result-play" class="button" type="button">Play</button>
+    <button id="reveal" class="quiet-button" type="button">Show in folder</button>
+    <button id="result-close" class="icon-button" type="button" aria-label="Hide this message" title="Hide">×</button>
+  </div>
+</footer>
+
+<dialog id="commands" class="commands" aria-label="Find or do anything">
+  <input id="commands-query" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command, or part of a file name" role="combobox" aria-expanded="true" aria-controls="commands-list" aria-label="Command or file">
+  <ul id="commands-list" role="listbox"></ul>
+</dialog>
+
+<dialog id="lexicon" aria-labelledby="lex-title">
+  <header class="dialog-head"><h2 id="lex-title">Pronunciations</h2><p>A word on the left is said as the text on the right, by every voice. What is shown on screen and in captions does not change.</p></header>
+  <div class="lex-grid lex-add">
+    <label><span>Word or phrase</span><input id="lex-from" type="text" spellcheck="false" autocomplete="off"></label>
+    <label><span>Said as</span><input id="lex-to" type="text" spellcheck="false" autocomplete="off"></label>
+    <button id="lex-hear" class="quiet-button" type="button">Hear</button>
+    <button id="lex-add" class="button" type="button">Add</button>
+  </div>
+  <div class="lex-tools">
+    <label for="lex-filter" class="sr">Find a word</label>
+    <input id="lex-filter" type="search" placeholder="Find a word" spellcheck="false" autocomplete="off">
+    <span id="lex-count" class="quiet"></span>
+  </div>
+  <div class="lex-head"><span>Word or phrase</span><span>Said as</span></div>
+  <ol id="lex-rows" class="lex-rows"></ol>
+  <details class="lex-import">
+    <summary>Add entries from another file</summary>
+    <p class="hint">A tab-separated file, one entry a line: the word, a tab, how it is said.</p>
+    <div class="lex-path"><input id="lex-path" type="text" placeholder="Path of the file" aria-label="Path of the file" spellcheck="false" autocomplete="off"><button id="lex-read" class="button" type="button">Read it</button></div>
+  </details>
+  <p id="lex-problem" class="problem" role="alert" hidden></p>
+  <div class="dialog-actions">
+    <span id="lex-state" class="quiet" aria-live="polite"></span>
+    <button id="lex-undo" class="quiet-button" type="button" hidden>Undo</button>
+    <span class="push"></span>
+    <button id="lex-close" class="button" type="button">Close</button>
+    <button id="lex-save" class="button primary" type="button">Save</button>
+  </div>
+</dialog>
+
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="/ui/ui.js"></script>
+</body>
+</html>
