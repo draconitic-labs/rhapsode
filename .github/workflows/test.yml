@@ -42,12 +42,14 @@ jobs:
         with: { name: 'film-${{ matrix.os }}', path: films, if-no-files-found: ignore }
 
   safari:
-    name: Safari on ${{ matrix.device }}
+    name: Safari on ${{ matrix.device }}, ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        device: [mac, iphone]
-    runs-on: macos-latest
+        include:
+          - { device: mac, os: macos-15 }
+          - { device: iphone, os: macos-latest }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5

@@ -1,6 +1,6 @@
 {
   "name": "rhapsode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turns a Markdown file into a narrated film.",
   "type": "module",
   "license": "MIT",
