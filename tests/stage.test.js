@@ -122,8 +122,7 @@ test('any moment is drawn the same whether reached from the start or jumped to',
   for (const t of [...times].reverse()) {
     await seek(page, t);
     await seek(other, t);
-    const [a, b] = [await page.screenshot(), await other.screenshot()];
-    assert.ok(a.equals(b), `the frame at ${t} s differs`);
+    await same(other, await page.screenshot(), await other.screenshot(), `the frame at ${t} s`);
   }
   await other.close();
 });
@@ -202,7 +201,7 @@ test('composed shots reuse labelled curves, keep labels visible, and respect tab
     assert.equal(new Set(pairs.map(([, color]) => color)).size, 3);
     assert.deepEqual(pairs.slice(0, 3), pairs.slice(3));
     await seek(view, at);
-    assert.ok(frame.equals(await view.screenshot()));
+    await same(view, frame, await view.screenshot(), 'the list, come back to');
     assert.deepEqual(await view.locator('.quantity').evaluateAll(cells => cells.map(c => Number(c.style.getPropertyValue('--extent')))), [0.1, 0.5, 1]);
   } finally {
     await view.close();
