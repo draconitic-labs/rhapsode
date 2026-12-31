@@ -21,13 +21,17 @@ A sentence with $x^2$ in it, and </script> in it too.
 
 ## A picture
 
-![[${picture}]]
+![Three paths](${picture})
 
 What the picture shows.
 
 \`\`\`mermaid
 flowchart LR
   A[First] --> B[Second]
+\`\`\`
+
+\`\`\`js
+const less = a < b;
 \`\`\`
 
 The end.
@@ -103,7 +107,7 @@ test('without scripts it still has the voice and the words', async () => {
   const page = await context.newPage();
   await page.goto(pathToFileURL(file).href);
   assert.ok(await page.locator('audio').isVisible());
-  assert.ok(await page.getByText('What the picture shows.').isVisible());
+  for (const words of ['What the picture shows.', 'Figure: Three paths', 'const less = a < b;']) assert.ok(await page.getByText(words, { exact: true }).isVisible(), words);
   assert.equal(await page.locator('.picture').isVisible(), false);
   await context.close();
 });

@@ -26,7 +26,11 @@ const FULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5v2H6v
 export function filmPage({ pack, script, timeline, sound, player, look }) {
   const { plan, styles } = pack;
   const cue = new Map(timeline.cues.map((c) => [c.utteranceId, c]));
-  const said = script.utterances.filter((u) => u.kind === 'speech' && u.display).map((u) => ({ t: cue.get(u.id)?.start ?? 0, block: u.blockId, words: u.display }));
+  // Code is shown, not said: its lines come from the plan, without their colors.
+  const code = new Map(plan.scenes.flatMap((s) => s.items ?? []).filter((i) => i.kind === 'code')
+    .map((i) => [i.id, i.html.replace(/^[^]*?<code>|<\/code>[^]*$/g, '').replace(/<[^>]+>/g, '')]));
+  const said = script.utterances.filter((u) => u.kind === 'speech' ? u.display : code.has(u.blockId) || u.display.startsWith('Figure: '))
+    .map((u) => ({ t: cue.get(u.id)?.start ?? 0, block: u.blockId, words: u.display }));
   /** The words under the film: a heading for each chapter, a paragraph for each block of the file. */
   const words = plan.chapters.map((c, i) => {
     const end = plan.chapters[i + 1]?.start ?? Infinity;
@@ -34,13 +38,15 @@ export function filmPage({ pack, script, timeline, sound, player, look }) {
     /** @type {string[]} */
     const paragraphs = [];
     mine.forEach((s, k) => {
-      const span = `<span data-t="${s.t}">${text(s.words)}</span>`;
+      const lines = code.get(s.block);
+      const span = lines ? `<code data-t="${s.t}">${lines}</code>` : `<span data-t="${s.t}">${text(s.words)}</span>`;
       if (k && mine[k - 1].block === s.block) paragraphs[paragraphs.length - 1] += ` ${span}`;
       else paragraphs.push(span);
     });
     // A chapter's own title is the first thing said in it.
     if (mine[0] && mine[0].words.replace(/\W+/g, '').toLowerCase() === c.title.replace(/\W+/g, '').toLowerCase()) paragraphs.shift();
-    return `<h2 data-t="${i ? c.start : 0}">${text(c.title)}</h2>\n${paragraphs.map((p) => `<p>${p}</p>`).join('\n')}`;
+    const h = i ? 'h2' : 'h1';
+    return `<${h} data-t="${i ? c.start : 0}">${text(c.title)}</${h}>\n${paragraphs.map((p) => `<p>${p}</p>`).join('\n')}`;
   });
   return `<!doctype html>
 <html lang="en">
