@@ -52,7 +52,7 @@ The `.html` file has the player, the fonts, the pictures and the voice inside it
 <iframe src="film.html" width="960" height="592" allow="fullscreen"></iframe>
 ```
 
-A two-minute film is about 2 MB. Where scripts don't run, as in some previews of an attachment, the voice and the words are still there.
+In Moodle, add it to a course as a File and it plays in the page. A two-minute film is about 2 MB. Where scripts don't run, as in some previews of an attachment, the voice and the words are still there.
 
 ## The studio
 
